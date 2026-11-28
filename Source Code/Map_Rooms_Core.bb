@@ -2673,7 +2673,7 @@ Function FillRoom%(r.Rooms)
 			; ~ Elevators
 			elev.Elevators = CreateElevator(r, r\x + 560.0 * RoomScale, r\y, r\z + 656.0 * RoomScale, r\x + 560.0 * RoomScale, r\y - 12766.0 * RoomScale, r\z + 656.0 * RoomScale)
 			elev\door1 = CreateDoor(r, r\x + 256.0 * RoomScale, r\y, r\z + 656.0 * RoomScale, -90.0, True, ELEVATOR_DOOR)
-			elev\door2 = CreateDoor(r, r\x + 256.0 * RoomScale, r\y - 12766.0 * RoomScale, r\z + 656.0 * RoomScale, 90.0, False, ELEVATOR_DOOR)
+			elev\door2 = CreateDoor(r, r\x + 256.0 * RoomScale, r\y - 12766.0 * RoomScale, r\z + 656.0 * RoomScale, -90.0, False, ELEVATOR_DOOR)
 			
 			elev.Elevators = CreateElevator(r, r\x - 560.0 * RoomScale, r\y, r\z - 656.0 * RoomScale, r\x - 808.0 * RoomScale, r\y - 12766.0 * RoomScale, r\z - 1072.0 * RoomScale)
 			elev\door1 = CreateDoor(r, r\x - 256.0 * RoomScale, r\y, r\z - 656.0 * RoomScale, 90.0, True, ELEVATOR_DOOR)
