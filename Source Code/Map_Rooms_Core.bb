@@ -245,6 +245,9 @@ Function FillRoom%(r.Rooms)
 			
 			If S2IMapContains(UnlockedAchievements, "keter") Then CreateScreen(r, r\x + 423.0 * RoomScale, r\y + 258.0 * RoomScale, r\z - 285.0 * RoomScale, 0.0, 0.0, 0.0, 0.8923 * RoomScale, 0.6915 * RoomScale, RoomScale, "screen_keter.png")
 			If S2IMapContains(UnlockedAchievements, "apollyon") Then CreateScreen(r, r\x + 617.0 * RoomScale, r\y + 258.0 * RoomScale, r\z - 285.0 * RoomScale, 0.0, 0.0, 0.0, 0.8923 * RoomScale, 0.6915 * RoomScale, RoomScale, "screen_apollyon.png")
+
+			CreateAlarmLamp(r, r\x + 3320.0 * RoomScale, r\y + 1102.0 * RoomScale, r\z + 2861.0 * RoomScale, 900.0 * LightRangeScale, 255, 50, 50, 0.0, 90.0, 90.0, 5.0)
+			CreateAlarmLamp(r, r\x + 3320.0 * RoomScale, r\y + 1102.0 * RoomScale, r\z + 4398.0 * RoomScale, 900.0 * LightRangeScale, 255, 50, 50, 0.0, 90.0, 90.0, 5.0)
 			
 			it.Items = CreateItem("Document SCP-173", it_paper, r\x + 173.0 * 4.85 * RoomScale, r\y + 173.0 * RoomScale, r\z + 173.0 * 14.33 * RoomScale)
 			EntityParent(it\Collider, r\OBJ)
