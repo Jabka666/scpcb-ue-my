@@ -4636,13 +4636,14 @@ Function RenderSecurityCams%()
 	CatchErrors("RenderSecurityCams()")
 	
 	Local sc.SecurityCams
+	Local HideDist# = PowTwo(Min(fog\HideDistance, fog\FarDist * LightVolume * CameraRangeScale))
 	
 	For sc.SecurityCams = Each SecurityCams
 		Local Close% = (sc\room\Dist < 6.0 Lor PlayerRoom = sc\room)
 		
 		If Close
 			If sc\Screen
-				If (me\BlinkTimer > -6.0 Lor me\BlinkTimer < -11.0) And EntityDistanceSquared(me\Collider, sc\ScrOBJ) < PowTwo(Min(fog\HideDistance, fog\FarDist * LightVolume * CameraRangeScale)) And sc\InSight
+				If (me\BlinkTimer > -6.0 Lor me\BlinkTimer < -11.0) And EntityDistanceSquared(me\Collider, sc\ScrOBJ) < HideDist And sc\InSight
 					If sc\room\RoomTemplate\RoomID <> r_cont1_205
 						If EntityHidden(sc\ScrOBJ) Then ShowEntity(sc\ScrOBJ)
 						If EntityHidden(sc\ScrOverlay) Then ShowEntity(sc\ScrOverlay)

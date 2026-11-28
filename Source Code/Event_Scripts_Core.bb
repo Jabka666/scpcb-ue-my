@@ -248,13 +248,15 @@ Function UpdateEvent_Cont1_005%(e.Events)
 						EndIf
 					EndIf
 				Else
-					Local Dist# = DistanceSquared(EntityX(me\Collider), EntityX(e\room\RoomDoors[0]\FrameOBJ), EntityZ(me\Collider), EntityZ(e\room\RoomDoors[0]\FrameOBJ))
+					Local FrameX# = EntityX(e\room\RoomDoors[0]\FrameOBJ)
+					Local FrameZ# = EntityZ(e\room\RoomDoors[0]\FrameOBJ)
+					Local Dist# = DistanceSquared(EntityX(me\Collider), FrameX, EntityZ(me\Collider), FrameZ)
 					
 					If Dist < 0.16 And e\room\RoomDoors[0]\OpenState > 0.0 And (Not chs\NoTarget)
 						If e\EventState2 = 0.0 Then PlaySound_Strict(LoadTempSound("SFX\Room\SinkholeFall.ogg"))
 						
 						MakeMeUnplayable()
-						PositionEntity(me\Collider, CurveValue(EntityX(e\room\RoomDoors[0]\FrameOBJ), EntityX(me\Collider), 10.0), CurveValue(EntityY(e\room\RoomDoors[0]\FrameOBJ) - e\EventState2, EntityY(me\Collider), 25.0), CurveValue(EntityZ(e\room\RoomDoors[0]\FrameOBJ), EntityZ(me\Collider), 10.0), True)
+						PositionEntity(me\Collider, CurveValue(FrameX, EntityX(me\Collider), 10.0), CurveValue(EntityY(e\room\RoomDoors[0]\FrameOBJ) - e\EventState2, EntityY(me\Collider), 25.0), CurveValue(FrameZ, EntityZ(me\Collider), 10.0), True)
 						
 						me\DropSpeed = 0.0
 						

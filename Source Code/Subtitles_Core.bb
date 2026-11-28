@@ -53,6 +53,7 @@ Function UpdateSubtitles%()
 	Local LastSubtitles.SubtitlesMsg
 	Local CoordEx% = (10 * MenuScale)
 	Local FactorToken% = (me\SelectedEnding <> -1)
+	Local BoxRight# = subassets\BoxLeft + subassets\BoxWidth - CoordEx
 	
 	For Queue.QueuedSubtitlesMsg = Each QueuedSubtitlesMsg
 		If Queue\TimeStart > 0.0
@@ -67,10 +68,10 @@ Function UpdateSubtitles%()
 			While Len(TxtLine) > 0
 				Local StringRight# = subassets\BoxLeft + CoordEx + StringWidth(TxtLine)
 				
-				If StringRight > subassets\BoxLeft + subassets\BoxWidth - CoordEx
+				If StringRight > BoxRight
 					Local NextLine$ = ""
 					
-					While StringRight > subassets\BoxLeft + subassets\BoxWidth - CoordEx
+					While StringRight > BoxRight
 						NextLine = Right(TxtLine, 1) + NextLine
 						TxtLine = Left(TxtLine, Max(Len(TxtLine) - 1, 0))
 						StringRight = subassets\BoxLeft + CoordEx + StringWidth(TxtLine)
@@ -85,8 +86,8 @@ Function UpdateSubtitles%()
 						Local NextStringRight# = subassets\BoxLeft + CoordEx + StringWidth(NextLine)
 						
 						; ~ If a very long single word exceeds the box size, split it
-						If NextStringRight > subassets\BoxLeft + subassets\BoxWidth - CoordEx
-							While NextStringRight > subassets\BoxLeft + subassets\BoxWidth - CoordEx
+						If NextStringRight > BoxRight
+							While NextStringRight > BoxRight
 								TxtLine = Right(NextLine, 1) + TxtLine
 								NextLine = Left(NextLine, Len(NextLine) - 1)
 								NextStringRight = subassets\BoxLeft + CoordEx + StringWidth(NextLine)

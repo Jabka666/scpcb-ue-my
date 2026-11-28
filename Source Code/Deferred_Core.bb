@@ -847,9 +847,9 @@ Function ProcessGraphics%(Cam%, Environment% = False)
 		EndIf
 	Next
 	
-	If (wi\NVGPower > 0 Lor wi\NightVision = 3) And wi\NightVision > 0 Then RenderLight(Cam, GetDummyPivot(EntityX(Cam, True, CurrentTween), EntityY(Cam, True, CurrentTween), EntityZ(Cam, True, CurrentTween)), 3000.0 * RoomScale, 0.0, 200, 200, 200, 3.0, DEFERRED_LIGHT_POINT, 100.0, 1.0, False, 0.0)
+	If (wi\NVGPower > 0 Lor wi\NightVision = 3) And wi\NightVision > 0 Then RenderLight(Cam, GetDummyPivot(CurrentEyeX, CurrentEyeY, CurrentEyeZ), 3000.0 * RoomScale, 0.0, 200, 200, 200, 3.0, DEFERRED_LIGHT_POINT, 100.0, 1.0, False, 0.0)
 	
-	If KeyDown(34) And opt\DebugMode = 1 Then RenderLight(Cam, GetDummyPivot(EntityX(Cam, True, CurrentTween), EntityY(Cam, True, CurrentTween), EntityZ(Cam, True, CurrentTween)), 25.0, 0.0, 200, 200, 200, 1.0, DEFERRED_LIGHT_SPOT, 60.0, 0.57, False, 0.0)
+	If KeyDown(34) And opt\DebugMode = 1 Then RenderLight(Cam, GetDummyPivot(CurrentEyeX, CurrentEyeY, CurrentEyeZ), 25.0, 0.0, 200, 200, 200, 1.0, DEFERRED_LIGHT_SPOT, 60.0, 0.57, False, 0.0)
 	
 	EndRender()
 	
@@ -972,9 +972,12 @@ Function RenderLight%(Cam%, OBJ%, Range#, Length#, R%, G%, B%, Intensity#, LType
 	EntityEffect(Volume, ShadeEffect)
 	
 	SetBuffer(TextureBuffer(MRTLighting), CurrentResDepth)
-	If (EffectBits And DEFERRED_SHADE_SCATTERING) <> 0 Then SetBuffer(TextureBuffer(MRTVolume), CurrentResDepth, 1)
+	
+	Local HasScattering% = (EffectBits And DEFERRED_SHADE_SCATTERING) <> 0
+	
+	If HasScattering Then SetBuffer(TextureBuffer(MRTVolume), CurrentResDepth, 1)
 	RenderEntity(Cam, Volume, CurrentTween)
-	If (EffectBits And DEFERRED_SHADE_SCATTERING) <> 0 Then SetBuffer(0, 0, 1)
+	If HasScattering Then SetBuffer(0, 0, 1)
 	
 	Count3D()
 End Function
