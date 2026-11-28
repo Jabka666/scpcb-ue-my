@@ -32,7 +32,7 @@ float4 Present(PS_INPUT input) : OUTPUT(0)
 float4 PresentACES(PS_INPUT input) : OUTPUT(0)
 {
     float3 color = Sample2DLod0(ColorMap, input.TexCoord).rgb;
-    color = pow(max(ACESFilm(color), 0.0), 0.707);
+    color = pow(ACESFilm(color), 0.707);
     return float4(LinearToSRGB(color), 1.0);
 }
 

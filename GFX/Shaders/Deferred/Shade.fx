@@ -132,8 +132,10 @@ inline float GetShadow(float4 ProjCoord, int face = 0, float smooth = 1.0, int d
 
     float sum = 0.0;
 
+    [unroll]
     for (int x = -1; x <= 1; ++x)
     {
+        [unroll]
         for (int y = -1; y <= 1; ++y)
         {
             float2 offset = float2(x, y) * offsets;
@@ -167,8 +169,10 @@ inline float GetPointShadow(float3 worldPos)
 
 			float texelAng = (3.14159265 * 0.5) / max(ShadowMapRefSize, 1.0);
 			float sum = 0.0;
+			[unroll]
 			for (int x = -1; x <= 1; ++x)
 			{
+				[unroll]
 				for (int y = -1; y <= 1; ++y)
 				{
 					float3 tap = normalize(ndir + (float(x) * t1 + float(y) * t2) * texelAng);
@@ -246,7 +250,6 @@ inline float GetShadowRay(float4 ProjCoord)
     return Sample2DShadow(ShadowMap, ProjCoord).r;
 }
 
-
 inline float GetPointShadowRay(float3 worldPos)
 {
 	#ifdef SHADOWS
@@ -282,8 +285,10 @@ inline void GetGBuffer(float4 ScreenPosition, out float2 TexCoords, out float3 w
 	worldPos = GetWorldPosition(TexCoords, Sample2DLod0(DepthMap, TexCoords).r, InvViewProj);
 	
 	metallic = Normals.a;
-	roughness = length(Normals.xyz);
-	normal = normalize(Normals.xyz);
+	float lenSq = dot(Normals.xyz, Normals.xyz);
+	float invLen = rsqrt(max(lenSq, 1e-10));
+	roughness = lenSq * invLen;
+	normal = Normals.xyz * invLen;
 	diffuse = Albedo.rgb;
 }
 
@@ -468,7 +473,7 @@ inline float GetSunSkyMaskPoint(float2 uv)
 	return smoothstep(0.99995, 0.99998, depth);
 }
 
-inline float3 GetSunShafts(float2 texCoords, float2 sunUV, float sunCos, float3 sunColor, float2 screenSizePx)
+inline float3 GetSunShafts(float2 texCoords, float2 sunUV, float sunCos, float3 sunColor, float2 screenSizePx, float skyMask)
 {
 	float3 shafts = float3(0.0, 0.0, 0.0);
 
@@ -502,7 +507,7 @@ inline float3 GetSunShafts(float2 texCoords, float2 sunUV, float sunCos, float3 
 
 		float fade = pow(saturate(1.0 - distPx / rayRadiusPx), 2.0);
 		float height = saturate(sunCos * 2.0);
-		shafts = sunColor * (acc / (float)steps) * fade * height * SunShaftIntensity * GetSunSkyMaskPoint(texCoords);
+		shafts = sunColor * (acc / (float)steps) * fade * height * SunShaftIntensity * skyMask;
 	}
 	return shafts;
 }
@@ -594,7 +599,7 @@ inline float3 GetSunContribution(float2 texCoords, float3 worldPos)
 	           + sunColor * auraTint * aura * SunAuraIntensity * breakup
 	           + coronaRays) * skyMask * screenFade;
 	           
-	float3 shafts = GetSunShafts(texCoords, sunUV, sunCos, sunColor, screenSizePx) * screenFade;
+	float3 shafts = GetSunShafts(texCoords, sunUV, sunCos, sunColor, screenSizePx, skyMask) * screenFade;
 
 	return sun + shafts;
 }

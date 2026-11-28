@@ -261,15 +261,17 @@ inline void GetMaterial(in VS_OUTPUT_DEFERRED input, out float4 color, out float
 	material.x = clamp(material.x, 0.02, 1.0);
 	material.y = clamp(material.y, 0.0, 1.0);
 	
-	float3 minReflectance = 0.04; 
-	float3 F0 = lerp(minReflectance, max(minReflectance, diffuse.rgb), material.y);
+	#ifdef FORWARD
+		float3 minReflectance = 0.04; 
+		float3 F0 = lerp(minReflectance, max(minReflectance, diffuse.rgb), material.y);
+	#endif
 
 	#ifndef FULLBRIGHT
 		float3 ambient = AmbientColor;
 	#else
 		float3 ambient = float3(1,1,1);
 	#endif
-		
+	
 	#if defined(EMISSIVEMAP)
 		float3 emissive = SampleTexture(EmissiveMap, texCoords).rgb;
 		

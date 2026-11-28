@@ -51,6 +51,13 @@ Function InitShaders%()
 	PostEffect = 0
 End Function
 
+Global BloomHighestSizeX#, BloomHighestSizeY#
+Global BloomLumaInvX#, BloomLumaInvY#
+Global BloomBlurAInvX#, BloomBlurAInvY#
+Global BloomBlurBInvX#, BloomBlurBInvY#
+Global BloomBlurCInvX#, BloomBlurCInvY#
+Global BloomFinalInvX#, BloomFinalInvY#
+
 Function ReloadPostEffects%()
 	Local MRTColorWidth% = TextureWidth(MRTColor)
 	Local MRTColorHeight% = TextureHeight(MRTColor)
@@ -59,21 +66,19 @@ Function ReloadPostEffects%()
 	If PostEffectQuad <> 0
 		FreeEntity(PostEffectQuad)
 		
-		FreeTexture(BloomTex)
-		FreeTexture(BloomH_A)
-		FreeTexture(BloomV_A)
-		FreeTexture(BloomH_B)
-		FreeTexture(BloomV_B)
-		FreeTexture(BloomH_C)
-		FreeTexture(BloomV_C)
-		
-		FreeTexture(SSAOBlurV)
-		FreeTexture(SSAOBlurH)
-		FreeTexture(SSAODepth)
-		FreeTexture(SSAODepthLow)
-		FreeTexture(SSAONormalLow)
-		
-		FreeTexture(LinearDepth)
+		If BloomTex <> 0 Then FreeTexture(BloomTex)
+		If BloomH_A <> 0 Then FreeTexture(BloomH_A)
+		If BloomV_A <> 0 Then FreeTexture(BloomV_A)
+		If BloomH_B <> 0 Then FreeTexture(BloomH_B)
+		If BloomV_B <> 0 Then FreeTexture(BloomV_B)
+		If BloomH_C <> 0 Then FreeTexture(BloomH_C)
+		If BloomV_C <> 0 Then FreeTexture(BloomV_C)
+		If SSAOBlurV <> 0 Then FreeTexture(SSAOBlurV)
+		If SSAOBlurH <> 0 Then FreeTexture(SSAOBlurH)
+		If SSAODepth <> 0 Then FreeTexture(SSAODepth)
+		If SSAODepthLow <> 0 Then FreeTexture(SSAODepthLow)
+		If SSAONormalLow <> 0 Then FreeTexture(SSAONormalLow)
+		If LinearDepth <> 0 Then FreeTexture(LinearDepth)
 	EndIf
 	
 	PostEffectQuad = CreateFullscreenQuad(TextureWidth(MRTColor), TextureHeight(MRTColor), QuadCamera)
@@ -99,6 +104,24 @@ Function ReloadPostEffects%()
 	SSAONormalLow = CreateTexture(MRTColorWidth / 2, MRTColorHeight / 2, 256 + 16384)
 	
 	LinearDepth = CreateTexture(MRTColorWidth, MRTColorHeight, 1024 + 256 + 8192)
+	
+	BloomHighestSizeX = 1080.0 * Float(TextureWidth(MRTColor)) / Float(TextureHeight(MRTColor))
+	BloomHighestSizeY = 1080.0
+	
+	BloomLumaInvX = 0.5 / TextureWidth(BloomTex) * 2
+	BloomLumaInvY = 0.5 / TextureHeight(BloomTex) * 2
+	
+	BloomBlurAInvX = 0.5 / TextureWidth(BloomTex)
+	BloomBlurAInvY = 0.5 / TextureHeight(BloomTex)
+	
+	BloomBlurBInvX = 1.0 / TextureWidth(BloomV_A)
+	BloomBlurBInvY = 1.0 / TextureHeight(BloomV_A)
+	
+	BloomBlurCInvX = 1.0 / TextureWidth(BloomV_B)
+	BloomBlurCInvY = 1.0 / TextureHeight(BloomV_B)
+	
+	BloomFinalInvX = 0.5 / TextureWidth(BloomTex)
+	BloomFinalInvY = 0.5 / TextureHeight(BloomTex)
 End Function
 
 Function ProcessBloomAndSSAO%(Cam%, BloomThreshold#, Strength#, Radius#) ; ~ Process SSAO with Bloom to prevent conflicts
@@ -109,15 +132,11 @@ Function ProcessBloomAndSSAO%(Cam%, BloomThreshold#, Strength#, Radius#) ; ~ Pro
 	
 	EffectFloat(BloomEffect, "BloomSensitivity", BloomThreshold)
 	
-	Local BloomTexWidth% = TextureWidth(BloomTex)
-	Local BloomTexHeight% = TextureHeight(BloomTex)
-	
-	EffectVector(BloomEffect, "HighestSize", 1080.0 * Float(TextureWidth(MRTColor)) / Float(TextureHeight(MRTColor)), 1080.0)
-	
-	EffectVector(BloomEffect, "BlurInvSize", 0.5 / BloomTexWidth * 2, 0.5 / BloomTexWidth * 2)
+	EffectVector(BloomEffect, "HighestSize", BloomHighestSizeX, BloomHighestSizeY)
+	EffectVector(BloomEffect, "BlurInvSize", BloomLumaInvX, BloomLumaInvY)
 	RenderEffectQuad(BloomEffect, BloomTex, "Luma")
 	
-	EffectVector(BloomEffect, "BlurInvSize", 0.5 / BloomTexWidth, 0.5 / BloomTexHeight)
+	EffectVector(BloomEffect, "BlurInvSize", BloomBlurAInvX, BloomBlurAInvY)
 	EffectFloat(BloomEffect, "BlurSize", 2.0)
 	EntityTexture(PostEffectQuad, BloomTex, 0, 1)
 	RenderEffectQuad(BloomEffect, BloomH_A, "BloomH")
@@ -125,7 +144,7 @@ Function ProcessBloomAndSSAO%(Cam%, BloomThreshold#, Strength#, Radius#) ; ~ Pro
 	EntityTexture(PostEffectQuad, BloomH_A, 0, 1)
 	RenderEffectQuad(BloomEffect, BloomV_A, "BloomV")
 	
-	EffectVector(BloomEffect, "BlurInvSize", 1.0 / TextureWidth(BloomV_A), 1.0 / TextureHeight(BloomV_A))
+	EffectVector(BloomEffect, "BlurInvSize", BloomBlurBInvX, BloomBlurBInvY)
 	EffectFloat(BloomEffect, "BlurSize", 8.0)
 	EntityTexture(PostEffectQuad, BloomV_A, 0, 1)
 	RenderEffectQuad(BloomEffect, BloomH_B, "BloomH")
@@ -134,7 +153,7 @@ Function ProcessBloomAndSSAO%(Cam%, BloomThreshold#, Strength#, Radius#) ; ~ Pro
 	RenderEffectQuad(BloomEffect, BloomV_B, "BloomV")
 	
 	EffectFloat(BloomEffect, "BlurSize", 16.0)
-	EffectVector(BloomEffect, "BlurInvSize", 1.0 / TextureWidth(BloomV_B), 1.0 / TextureHeight(BloomV_B))
+	EffectVector(BloomEffect, "BlurInvSize", BloomBlurCInvX, BloomBlurCInvY)
 	
 	EntityTexture(PostEffectQuad, BloomV_B, 0, 1)
 	RenderEffectQuad(BloomEffect, BloomH_C, "BloomH")
@@ -154,7 +173,7 @@ Function ProcessBloomAndSSAO%(Cam%, BloomThreshold#, Strength#, Radius#) ; ~ Pro
 	
 	ProcessSSAO(Cam, Strength, Radius)
 	
-	EffectVector(BloomEffect, "BlurInvSize", 0.5 / BloomTexWidth, 0.5 / BloomTexHeight)
+	EffectVector(BloomEffect, "BlurInvSize", BloomFinalInvX, BloomFinalInvY)
 	EntityTexture(PostEffectQuad, BloomTex, 0, 1)
 	RenderEffectQuad(BloomEffect, MRTColor, "Final", 3)
 End Function
@@ -165,7 +184,14 @@ Function ProcessFog%(R%, G%, B%)
 	CameraFogColor(QuadCamera, R, G, B)
 	EntityTexture(PostEffectQuad, MRTAlbedo, 0, 1)
 	RenderEffectQuad(FogEffect, TempColorTexture, "Main")
-	PresentGBuffer(TempColorTexture, TextureBuffer(MRTColor))
+	
+	Local Tmp% = MRTColor
+	
+	MRTColor = TempColorTexture
+	
+	TempColorTexture = Tmp
+	
+	EntityTexture(PostEffectQuad, MRTColor, 0, 0)
 End Function
 
 Function ProcessSSAO%(Cam%, Strength#, Radius#)
@@ -173,11 +199,11 @@ Function ProcessSSAO%(Cam%, Strength#, Radius#)
 	
 	EffectFloat(SSAOEffect, "SSAOStrength", Strength)
 	EffectFloat(SSAOEffect, "SSAORadius", Radius)
-	EffectMatrix(SSAOEffect, "InvViewProj", CameraMatrix(Cam, 3, CurrentTween))
-	EffectMatrix(SSAOEffect, "InvProj", CameraMatrix(Cam, 5, CurrentTween))
-	EffectMatrix(SSAOEffect, "ViewMat", CameraMatrix(Cam, 0, CurrentTween))
-	EffectVector(SSAOEffect, "CameraPosition", EntityX(Cam, True, CurrentTween), EntityY(Cam, True, CurrentTween), EntityZ(Cam, True, CurrentTween))
-	EffectFloat(SSAOEffect, "FarClip", GetCameraRangeFar(Cam))
+	EffectMatrix(SSAOEffect, "InvViewProj", CurrentIVP)
+	EffectMatrix(SSAOEffect, "InvProj", CurrentProj)
+	EffectMatrix(SSAOEffect, "ViewMat", CurrentView)
+	EffectVector(SSAOEffect, "CameraPosition", CurrentEyeX, CurrentEyeY, CurrentEyeZ)
+	EffectFloat(SSAOEffect, "FarClip", CurrentRenderCamFar)
 	
 	EntityTexture(PostEffectQuad, MRTNormal, 0, 1)
 	EntityTexture(PostEffectQuad, MRTDepth, 0, 2)
@@ -190,9 +216,9 @@ End Function
 Function ProcessLinearDepth%(Cam%)
 	If (SSAOEffect = 0 Lor (Not opt\AmbientOcclusion)) And (Not opt\VolumetricLights) Then Return
 	
-	EffectVector(BilateralBlurEffect, "CameraPosition", EntityX(Cam, True, CurrentTween), EntityY(Cam, True, CurrentTween), EntityZ(Cam, True, CurrentTween))
-	EffectFloat(BilateralBlurEffect, "FarClip", GetCameraRangeFar(Cam))
-	EffectMatrix(BilateralBlurEffect, "InvViewProj", CameraMatrix(Cam, 3, CurrentTween))
+	EffectVector(BilateralBlurEffect, "CameraPosition", CurrentEyeX, CurrentEyeY, CurrentEyeZ)
+	EffectFloat(BilateralBlurEffect, "FarClip", CurrentRenderCamFar)
+	EffectMatrix(BilateralBlurEffect, "InvViewProj", CurrentIVP)
 	
 	EntityTexture(PostEffectQuad, MRTNormal, 0, 1)
 	EntityTexture(PostEffectQuad, MRTDepth, 0, 2)
@@ -208,10 +234,10 @@ Function ProcessBilateralBlur%(Cam%, BlurH%, BlurV%, LowDepth%, NormalLow%, Outp
 	
 	If BlurHWidth <> BlurVWidth Lor BlurHHeight <> BlurVHeight Then Return
 	
-	EffectVector(BilateralBlurEffect, "CameraPosition", EntityX(Cam, True, CurrentTween), EntityY(Cam, True, CurrentTween), EntityZ(Cam, True, CurrentTween))
-	EffectFloat(BilateralBlurEffect, "FarClip", GetCameraRangeFar(Cam))
+	EffectVector(BilateralBlurEffect, "CameraPosition", CurrentEyeX, CurrentEyeY, CurrentEyeZ)
+	EffectFloat(BilateralBlurEffect, "FarClip", CurrentRenderCamFar)
 	EffectVector(BilateralBlurEffect, "LowResTexelSize", 1.0 / BlurHWidth, 1.0 / BlurHHeight)
-	EffectMatrix(BilateralBlurEffect, "InvViewProj", CameraMatrix(Cam, 3, CurrentTween))
+	EffectMatrix(BilateralBlurEffect, "InvViewProj", CurrentIVP)
 	
 	Local FinalTechnique$ = "Final"
 	
@@ -254,12 +280,17 @@ Function ProcessMotionBlur%(Cam%, Strength#)
 	If MotionBlurEffect = 0 Lor (Not opt\MotionBlur) Then Return
 	
 	EffectFloat(MotionBlurEffect, "Strength", Strength)
-	EffectMatrix(MotionBlurEffect, "InvViewProj", CameraMatrix(Cam, 3, CurrentTween))
+	EffectMatrix(MotionBlurEffect, "InvViewProj", CurrentIVP)
 	EffectFloat(MotionBlurEffect, "Timestep", Min(Float(fps\ElapsedMilliSecs) / 1000.0, 1.0))
 	
 	EntityTexture(PostEffectQuad, MRTDepth, 0, 1)
 	RenderEffectQuad(MotionBlurEffect, TempColorTexture, "Main")
-	PresentGBuffer(TempColorTexture, TextureBuffer(MRTColor))
+	
+	Local Tmp% = MRTColor
+	
+	MRTColor = TempColorTexture
+	TempColorTexture = Tmp
+	EntityTexture(PostEffectQuad, MRTColor, 0, 0)
 	
 	EffectMatrix(MotionBlurEffect, "PrevViewProj", CameraMatrix(Cam, 2, CurrentTween))
 End Function
@@ -290,7 +321,7 @@ Function PresentGBuffer%(Texture%, Dest% = 0, Depth% = 0, Pow% = 0, Blend% = 0)
 	RenderEntity(QuadCamera, PostEffectQuad)
 	HideEntity(PostEffectQuad)
 	EntityTexture(PostEffectQuad, MRTColor, 0, 0)
-	SetBuffer(OldBuffer, GetResolutionDepth())
+	SetBuffer(OldBuffer, CurrentResDepth)
 End Function
 
 Function ClearBuffer%(Buffer%, R%, G%, B%, Alpha%)
@@ -306,7 +337,7 @@ Function RenderEffectQuad%(Effect%, Texture%, Technique$, Blend% = 0)
 	SetQuadEffect(Effect)
 	ShowEntity(PostEffectQuad)
 	EntityBlend(PostEffectQuad, Blend)
-	SetBuffer(TextureBuffer(Texture), GetResolutionDepth())
+	SetBuffer(TextureBuffer(Texture), CurrentResDepth)
 	EffectTechnique(Effect, Technique)
 	CameraViewport(QuadCamera, 0, 0, TextureWidth(Texture), TextureHeight(Texture))
 	RenderEntity(QuadCamera, PostEffectQuad)

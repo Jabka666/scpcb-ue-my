@@ -107,7 +107,9 @@ Global TextureDummies.DummyTexture
 
 Global DeferredCamera%, QuadCamera%
 Global DeferredSphere%, DeferredCone%, DeferredQuad%, DeferredBox%
+
 Global ShadowsDistance#, ShadowsMipDistance#, ShadowsFade#
+
 Global GBufferBlur#
 Global TempColorTexture%
 
@@ -449,19 +451,23 @@ Function PreloadShaders%()
 	GetInputEffect(DEFERRED_TRANSPARENT Or DEFERRED_DIFFNORMAL Or DEFERRED_DIFFROUGH Or DEFERRED_DIFFEMISSIVE)
 End Function
 
+Global ShadeAdjustBank%
+
 Function UpdateShaders%()
 	Local se.ShadeEffect, ef.InputEffect
-	Local AdjustMatrix% = CreateBank(64)
 	
-	PokeFloat(AdjustMatrix, 0, 0.5)
-	PokeFloat(AdjustMatrix, 20, -0.5)
-	PokeFloat(AdjustMatrix, 40, 1.0)
-	PokeFloat(AdjustMatrix, 48, 0.5)
-	PokeFloat(AdjustMatrix, 52, 0.5)
-	PokeFloat(AdjustMatrix, 60, 1.0)
+	If ShadeAdjustBank = 0
+		ShadeAdjustBank = CreateBank(64)
+		PokeFloat(ShadeAdjustBank, 0, 0.5)
+		PokeFloat(ShadeAdjustBank, 20, -0.5)
+		PokeFloat(ShadeAdjustBank, 40, 1.0)
+		PokeFloat(ShadeAdjustBank, 48, 0.5)
+		PokeFloat(ShadeAdjustBank, 52, 0.5)
+		PokeFloat(ShadeAdjustBank, 60, 1.0)
+	EndIf
 	
 	For se.ShadeEffect = Each ShadeEffect
-		EffectMatrix(se\Effect, "ShadowsAdjust", BankPointer(AdjustMatrix))
+		EffectMatrix(se\Effect, "ShadowsAdjust", BankPointer(ShadeAdjustBank))
 	Next
 	
 	For ef.InputEffect = Each InputEffect
@@ -469,11 +475,8 @@ Function UpdateShaders%()
 			EffectTexture(ef\Effect, "tLighting", MRTLighting)
 			EffectTexture(ef\Effect, "tMRTDepth", MRTDepth)
 		EndIf
+		If (ef\Bit And DEFERRED_DIFFEMISSIVEMUL) Then EffectFloat(ef\Effect, "EmissiveMultiply", EmissiveMultiply)
 	Next
-	
-	SetEmissiveMultiply(EmissiveMultiply, True)
-	
-	FreeBank(AdjustMatrix) : AdjustMatrix = 0
 End Function
 
 Function ClearDeferred%()
@@ -490,6 +493,8 @@ Function ClearDeferred%()
 	DeferredShadowMap[0] = 0
 	DeferredShadowMap[SHADOW_MAP_MIPMAPS] = 0
 	DeferredShadowMapCube[0] = 0
+	
+	If ShadeAdjustBank <> 0 Then FreeBank(ShadeAdjustBank) : ShadeAdjustBank = 0
 	
 	Delete Each DummyTexture
 	Delete Each DynamicLight
@@ -594,10 +599,12 @@ Function EndEnvironment%()
 End Function
 
 Function SetShadowsCasting%(Entity%, Enable%)
+	Local Mask% = EntityMask(Entity)
+	
 	If Enable
-		MaskEntity(Entity, EntityMask(Entity) Or 16)
+		MaskEntity(Entity, Mask Or 16)
 	Else
-		MaskEntity(Entity, (EntityMask(Entity) And (EntityMask(Entity) Xor 16)) Or 1)
+		MaskEntity(Entity, (Mask And (Mask Xor 16)) Or 1)
 	EndIf
 End Function
 
@@ -632,8 +639,6 @@ Function SetDeferredBrush%(Brush%, State = -1, Frame% = 0)
 		Local mat.Materials
 		
 		If Texture <> 0
-			Local TexName$ = TextureName(Texture)
-			
 			mat.Materials = GetMaterial(Texture)
 			
 			If mat <> Null
@@ -670,7 +675,7 @@ Function SetDeferredBrush%(Brush%, State = -1, Frame% = 0)
 			
 			FreeTexture(Texture) : Texture = 0
 			
-			If mat = Null And (State And DEFERRED_NOMATERIAL) <> 0 And TexName = "" Then Return ; ~ Don't set effect if can't find material
+			If mat = Null And (State And DEFERRED_NOMATERIAL) <> 0 And TextureName(Texture) = "" Then Return ; ~ Don't set effect if can't find material
 		EndIf
 	EndIf
 	
@@ -687,6 +692,15 @@ Function UpdateEntityMaterial%(Entity%, State% = -1, Frame% = 0)
 	PaintEntity(Entity, Brush)
 	FreeBrush(Brush) : Brush = 0
 End Function
+
+Global CurrentEyeX#, CurrentEyeY#, CurrentEyeZ#
+Global CurrentLightIntensityScale# = 1.0
+Global CurrentTimeMS%
+Global CurrentRenderCamFar#
+Global CurrentResDepth%
+Global CurrentView%
+Global CurrentIVP%
+Global CurrentProj%
 
 Function RenderDeferred%(Cam%, Tween# = 1.0, Flags% = 0, Destination% = 0)
 	CurrentTween = Tween
@@ -711,6 +725,18 @@ Function RenderDeferred%(Cam%, Tween# = 1.0, Flags% = 0, Destination% = 0)
 			SetRenderParameters(-1, -1, opt\HDRRender)
 		EndIf
 		
+		CurrentEyeX = EntityX(Cam, True, Tween)
+		CurrentEyeY = EntityY(Cam, True, Tween)
+		CurrentEyeZ = EntityZ(Cam, True, Tween)
+		
+		CurrentRenderCamFar = GetCameraRangeFar(Cam)
+		
+		CurrentResDepth = GetResolutionDepth()
+		
+		CurrentView = CameraMatrix(Cam, 0, Tween)
+		CurrentIVP = CameraMatrix(Cam, 3, Tween)
+		CurrentProj = CameraMatrix(Cam, 5, Tween)
+		
 		CameraMask(Cam, RenderMask)
 		CameraFX(Cam, GetCameraFX(Cam) Or 2) ; ~ Disable transparent
 		CameraViewport(Cam, 0, 0, TextureWidth(MRTColor), TextureHeight(MRTColor))
@@ -723,10 +749,10 @@ Function RenderDeferred%(Cam%, Tween# = 1.0, Flags% = 0, Destination% = 0)
 		ClearBuffer(TextureBuffer(MRTLighting), 0, 0, 0, 0)
 		ClearBuffer(TextureBuffer(MRTVolume), 0, 0, 0, 255)
 		ClearBuffer(TextureBuffer(TempColorTexture), 0, 0, 0, 0)
-		SetBuffer(TextureBuffer(MRTColor), GetResolutionDepth())
-		SetBuffer(TextureBuffer(MRTAlbedo), GetResolutionDepth(), 1)
-		SetBuffer(TextureBuffer(MRTNormal), GetResolutionDepth(), 2)
-		SetBuffer(TextureBuffer(MRTDepth), GetResolutionDepth(), 3)
+		SetBuffer(TextureBuffer(MRTColor), CurrentResDepth)
+		SetBuffer(TextureBuffer(MRTAlbedo), CurrentResDepth, 1)
+		SetBuffer(TextureBuffer(MRTNormal), CurrentResDepth, 2)
+		SetBuffer(TextureBuffer(MRTDepth), CurrentResDepth, 3)
 		
 		AmbientLight(fog\CurrAmbientR, fog\CurrAmbientG, fog\CurrAmbientB)
 		
@@ -740,10 +766,8 @@ Function RenderDeferred%(Cam%, Tween# = 1.0, Flags% = 0, Destination% = 0)
 		
 		If (Not Environment) Then ProcessLinearDepth(Cam)
 		
-		Local InvViewProjection% = CameraMatrix(Cam, 3, CurrentTween)
-		
 		For se.ShadeEffect = Each ShadeEffect
-			EffectMatrix(se\Effect, "InvViewProj", InvViewProjection)
+			EffectMatrix(se\Effect, "InvViewProj", CurrentIVP)
 		Next
 		
 		WireFrame(False)
@@ -756,7 +780,7 @@ Function RenderDeferred%(Cam%, Tween# = 1.0, Flags% = 0, Destination% = 0)
 			If (Not Environment) Then ProcessBloomAndSSAO(Cam, 1.0, 1.9, 0.047)
 		EndIf
 		
-		SetBuffer(TextureBuffer(MRTColor), GetResolutionDepth())
+		SetBuffer(TextureBuffer(MRTColor), CurrentResDepth)
 		
 		CameraClsMode(Cam, 0, 0)
 		CameraFX(Cam, GetCameraFX(Cam) Or 1) ; ~ Disable opacity
@@ -771,14 +795,14 @@ Function RenderDeferred%(Cam%, Tween# = 1.0, Flags% = 0, Destination% = 0)
 		If (Not Environment)
 			If opt\VolumetricLights Then ProcessBilateralBlur(Cam, MRTVolume, TempColorTexture, LinearDepth, MRTNormal, MRTColor, 3) ; ~ Use TempColorTexture texture to avoid creating additional textures
 			ProcessMotionBlur(Cam, 1.0)
-			PresentGBuffer(MRTColor, TextureBuffer(MRTAlbedo), GetResolutionDepth(), 2 - ((TextureFlags(MRTColor) And 16384) <> 0))
+			PresentGBuffer(MRTColor, TextureBuffer(MRTAlbedo), CurrentResDepth, 2 - ((TextureFlags(MRTColor) And 16384) <> 0))
 			If (Not ProcessFXAA(MRTAlbedo, Destination)) Then PresentGBuffer(MRTAlbedo, Destination)
 		Else
 			If EnvCapture
-				PresentGBuffer(MRTColor, Destination, GetResolutionDepth(), True)
+				PresentGBuffer(MRTColor, Destination, CurrentResDepth, True)
 				EndEnvironment()
 			Else
-				PresentGBuffer(MRTColor, TextureBuffer(MRTAlbedo), GetResolutionDepth(), True)
+				PresentGBuffer(MRTColor, TextureBuffer(MRTAlbedo), CurrentResDepth, True)
 			EndIf
 		EndIf
 		SetBuffer(BackBuffer())
@@ -790,13 +814,15 @@ End Function
 
 Function ProcessGraphics%(Cam%, Environment% = False)
 	Local DrawShadows% = (Environment Lor (opt\LightingQuality > 1))
+	Local lp.LightPool, dl.DynamicLight
 	
 	CameraClsMode(Cam, 0, 0)
 	
-	Local lp.LightPool, dl.DynamicLight
-	
 	CurrentCameraNear = GetCameraRangeNear(Cam)
 	CurrentCameraFar = GetCameraRangeFar(Cam)
+	
+	CurrentLightIntensityScale = Lerp(opt\ScreenGamma, 1.0, 0.8)
+	CurrentTimeMS = MilliSecs()
 	
 	ShowEntity(DeferredCone)
 	ShowEntity(DeferredSphere)
@@ -812,7 +838,13 @@ Function ProcessGraphics%(Cam%, Environment% = False)
 	Next
 	
 	For dl.DynamicLight = Each DynamicLight
-		If (Not EntityHidden(dl\OBJ)) And (GetParent(dl\OBJ) = 0 Lor (Not EntityHidden(GetParent(dl\OBJ)))) Then RenderLight(Cam, dl\OBJ, dl\Range, dl\Length, dl\R, dl\G, dl\B, dl\Fade, dl\LType, dl\FOV, dl\FOV, dl\CastShadows And DrawShadows, dl\Scattering * 0.15)
+		If (Not EntityHidden(dl\OBJ))
+			Local dlParent% = GetParent(dl\OBJ)
+			
+			If dlParent = 0 Lor (Not EntityHidden(dlParent))
+				RenderLight(Cam, dl\OBJ, dl\Range, dl\Length, dl\R, dl\G, dl\B, dl\Fade, dl\LType, dl\FOV, dl\FOV, dl\CastShadows And DrawShadows, dl\Scattering * 0.15)
+			EndIf
+		EndIf
 	Next
 	
 	If (wi\NVGPower > 0 Lor wi\NightVision = 3) And wi\NightVision > 0 Then RenderLight(Cam, GetDummyPivot(EntityX(Cam, True, CurrentTween), EntityY(Cam, True, CurrentTween), EntityZ(Cam, True, CurrentTween)), 3000.0 * RoomScale, 0.0, 200, 200, 200, 3.0, DEFERRED_LIGHT_POINT, 100.0, 1.0, False, 0.0)
@@ -821,7 +853,7 @@ Function ProcessGraphics%(Cam%, Environment% = False)
 	
 	EndRender()
 	
-	PresentGBuffer(MRTLighting, TextureBuffer(MRTColor), GetResolutionDepth(), False, 3)
+	PresentGBuffer(MRTLighting, TextureBuffer(MRTColor), CurrentResDepth, False, 3)
 	
 	CameraClsMode(Cam, 0, 0)
 	CameraRange(Cam, CurrentCameraNear, CurrentCameraFar)
@@ -835,18 +867,24 @@ End Function
 Function RenderLight%(Cam%, OBJ%, Range#, Length#, R%, G%, B%, Intensity#, LType%, FOV# = 90.0, FOVTan# = 1.0, CastShadows% = True, Scattering# = 1.0)
 	If (R + G + B) * Intensity <= 0.0 Then Return
 	
-	Local DistToLight# = EntityDistance(Cam, OBJ)
+	Local DistToLight# = 0.0
 	
-	If LType <> DEFERRED_LIGHT_DIRECTIONAL And DistToLight - Range > GetCameraRangeFar(Cam) Then Return
+	If LType <> DEFERRED_LIGHT_DIRECTIONAL
+		DistToLight = EntityDistance(Cam, OBJ)
+		If DistToLight - Range > GetCameraRangeFar(Cam) Then Return
+	EndIf
 	
-	Local Volume%
 	Local x# = EntityX(OBJ, True, CurrentTween)
 	Local y# = EntityY(OBJ, True, CurrentTween)
 	Local z# = EntityZ(OBJ, True, CurrentTween)
 	Local Yaw# = EntityYaw(OBJ, True, CurrentTween)
-	Local VolumeScale# = Range * CameraRangeScale
+	Local Pitch# = EntityPitch(OBJ, True, CurrentTween)
+	
 	Local ShadowIntensity# = 1.0
 	Local EffectBits% = GetShadeLight(LType)
+	Local CamRangeFar# = 0.0
+	
+	If LType <> DEFERRED_LIGHT_DIRECTIONAL Then CamRangeFar = DistToLight + (Range * 2.0) + (DistToLight * Range)
 	
 	If CastShadows And LType <> DEFERRED_LIGHT_DIRECTIONAL
 		ShadowIntensity = GetFade(Max(DistToLight - Range, 0.0), ShadowsDistance * ShadowsFade, ShadowsDistance)
@@ -859,13 +897,16 @@ Function RenderLight%(Cam%, OBJ%, Range#, Length#, R%, G%, B%, Intensity#, LType
 	
 	Local ShadeEffect% = GetShadeEffect(EffectBits)
 	
+	If ShadeEffect = 0 Then Return
+	
 	If (Not CastShadows) Then EffectFloat(ShadeEffect, "NormalOffset", 0.0)
 	
-	EffectVector(ShadeEffect, "EyePos", EntityX(Cam, True, CurrentTween), EntityY(Cam, True, CurrentTween), EntityZ(Cam, True, CurrentTween))
+	EffectVector(ShadeEffect, "EyePos", CurrentEyeX, CurrentEyeY, CurrentEyeZ)
+	
+	Local Volume%
+	Local VolumeScale# = Range * CameraRangeScale
 	
 	FOV = Clamp(FOV, 0.0, 170.0)
-	
-	Local CamRangeFar# = DistToLight + (Range * 2.0) + (DistToLight * Range)
 	
 	Select LType
 		Case DEFERRED_LIGHT_POINT
@@ -873,9 +914,7 @@ Function RenderLight%(Cam%, OBJ%, Range#, Length#, R%, G%, B%, Intensity#, LType
 			Volume = DeferredSphere
 			PositionEntity(Volume, x, y, z)
 			ScaleEntity(Volume, VolumeScale, VolumeScale, VolumeScale)
-			
 			If (Not EntityInView(Volume, Cam)) Then Return
-			
 			If CastShadows Then RenderShadowMap(ShadeEffect, Cam, DeferredShadowMapCube[GetShadowMapMip(Range, DistToLight)], LType, OBJ, Range, FOV, FOVTan)
 			CameraRange(Cam, 0.01, CamRangeFar)
 			;[End Block]
@@ -884,7 +923,6 @@ Function RenderLight%(Cam%, OBJ%, Range#, Length#, R%, G%, B%, Intensity#, LType
 			Volume = DeferredSphere
 			PositionEntity(Volume, x, y, z)
 			ScaleEntity(Volume, VolumeScale, VolumeScale, VolumeScale)
-			
 			If (Not EntityInView(Volume, Cam)) Then Return
 			
 			Local Shadowmap% = DeferredShadowMap[GetShadowMapMip(Range, DistToLight)]
@@ -915,27 +953,26 @@ Function RenderLight%(Cam%, OBJ%, Range#, Length#, R%, G%, B%, Intensity#, LType
 			;[Block]
 			Volume = DeferredQuad
 			CameraRange(Cam, CurrentCameraNear, CurrentCameraFar)
-			
 			If CastShadows Then RenderShadowMap(ShadeEffect, Cam, DeferredShadowMap[SHADOW_MAP_MIPMAPS], LType, OBJ, Range, FOV, FOVTan)
-			
 			Cam = QuadCamera
 			;[End Block]
 	End Select
 	
-	Intensity *= Lerp(opt\ScreenGamma, 1.0, 0.8)
+	Local InvRange# = 1.0 / Max(Range, 0.0001)
+	Local ColorScale# = (Intensity * CurrentLightIntensityScale) / 255.0
 	
-	EffectVector(ShadeEffect, "LightPos", x, y, z, 1.0 / Max(Range, 0.0001))
-	EffectVector(ShadeEffect, "LightColor", R / 255.0 * Intensity, G / 255.0 * Intensity, B / 255.0 * Intensity)
-	EffectVector(ShadeEffect, "LightDirection", Sin(-Yaw), Tan(-EntityPitch(OBJ, True, CurrentTween)), Cos(-Yaw))
+	EffectVector(ShadeEffect, "LightPos", x, y, z, InvRange)
+	EffectVector(ShadeEffect, "LightColor", R * ColorScale, G * ColorScale, B * ColorScale)
+	EffectVector(ShadeEffect, "LightDirection", Sin(-Yaw), Tan(-Pitch), Cos(-Yaw))
 	EffectFloat(ShadeEffect, "ShadowIntensity", 1.0 - ShadowIntensity)
-	EffectInt(ShadeEffect, "Time", MilliSecs())
+	EffectInt(ShadeEffect, "Time", CurrentTimeMS)
 	If Length > 0.0 Then EffectFloat(ShadeEffect, "LightLength", Length)
 	If Scattering > 0.0 Then EffectFloat(ShadeEffect, "LightScattering", Scattering)
 	
 	EntityEffect(Volume, ShadeEffect)
 	
-	SetBuffer(TextureBuffer(MRTLighting), GetResolutionDepth())
-	If (EffectBits And DEFERRED_SHADE_SCATTERING) <> 0 Then SetBuffer(TextureBuffer(MRTVolume), GetResolutionDepth(), 1)
+	SetBuffer(TextureBuffer(MRTLighting), CurrentResDepth)
+	If (EffectBits And DEFERRED_SHADE_SCATTERING) <> 0 Then SetBuffer(TextureBuffer(MRTVolume), CurrentResDepth, 1)
 	RenderEntity(Cam, Volume, CurrentTween)
 	If (EffectBits And DEFERRED_SHADE_SCATTERING) <> 0 Then SetBuffer(0, 0, 1)
 	
@@ -944,7 +981,7 @@ End Function
 
 Global DEFERRED_LIGHT_POINT_CULLING_SCALE_TAN# = Tan(90.0 * 0.5)
 
-Function RenderShadowMap%(ShadeEffect%, MainCam%, ShadowMap%, LType%, OBJ%, Range#, FOV#, FOVTan# = 1.0)
+Function RenderShadowMap%(ShadeEffect%, Cam%, ShadowMap%, LType%, OBJ%, Range#, FOV#, FOVTan# = 1.0)
 	Local ShadowMapWidth% = TextureWidth(ShadowMap)
 	Local ShadowMapHeight% = TextureHeight(ShadowMap)
 	Local CubeShadow% = (LType = DEFERRED_LIGHT_POINT And opt\DXLevel >= 100)
@@ -957,15 +994,15 @@ Function RenderShadowMap%(ShadeEffect%, MainCam%, ShadowMap%, LType%, OBJ%, Rang
 		Case DEFERRED_LIGHT_DIRECTIONAL
 			;[Block]
 			ShadowManagerSetParams(SHADOW_BIAS * 0.01, SLOPE_BIAS, 16, CurrentTween)
-			ShadowManagerRenderDir(ShadowManagerSlotDir, TextureBuffer(DummyTexture), TextureBuffer(ShadowMap), ShadeEffect, MainCam, EntityX(OBJ, True, 0.0), EntityY(OBJ, True, 0.0), EntityZ(OBJ, True, 0.0), EntityPitch(OBJ, True, 0.0), EntityYaw(OBJ, True, 0.0), EntityX(OBJ, True, 1.0), EntityY(OBJ, True, 1.0), EntityZ(OBJ, True, 1.0), EntityPitch(OBJ, True, 1.0), EntityYaw(OBJ, True, 1.0), DIRECTIONAL_LIGHT_EXTRUSION, DIRLIGHT_SHADOW_CASCADES, DIRLIGHT_SHADOW_SPLIT_LAMBDA, CurrentCameraFar)
+			ShadowManagerRenderDir(ShadowManagerSlotDir, TextureBuffer(DummyTexture), TextureBuffer(ShadowMap), ShadeEffect, Cam, EntityX(OBJ, True, 0.0), EntityY(OBJ, True, 0.0), EntityZ(OBJ, True, 0.0), EntityPitch(OBJ, True, 0.0), EntityYaw(OBJ, True, 0.0), EntityX(OBJ, True, 1.0), EntityY(OBJ, True, 1.0), EntityZ(OBJ, True, 1.0), EntityPitch(OBJ, True, 1.0), EntityYaw(OBJ, True, 1.0), DIRECTIONAL_LIGHT_EXTRUSION, DIRLIGHT_SHADOW_CASCADES, DIRLIGHT_SHADOW_SPLIT_LAMBDA, CurrentCameraFar)
 			EffectInt(ShadeEffect, "ShadowMapAddress", 4)
-			EffectMatrix(ShadeEffect, "CascadeView", CameraMatrix(MainCam, 0, CurrentTween))
+			EffectMatrix(ShadeEffect, "CascadeView", CurrentView)
 			EffectFloat(ShadeEffect, "NormalOffset", 0)
 			;[End Block]
 		Case DEFERRED_LIGHT_POINT
 			;[Block]
 			ShadowManagerSetParams(SHADOW_BIAS, SLOPE_BIAS, 16, CurrentTween)
-			ShadowManagerRenderPoint(ShadowManagerSlotPoint, TextureBuffer(DummyTexture), TextureBuffer(ShadowMap), ShadeEffect, MainCam, EntityX(OBJ, True, 0.0), EntityY(OBJ, True, 0.0), EntityZ(OBJ, True, 0.0), EntityX(OBJ, True, 1.0), EntityY(OBJ, True, 1.0), EntityZ(OBJ, True, 1.0), Range)
+			ShadowManagerRenderPoint(ShadowManagerSlotPoint, TextureBuffer(DummyTexture), TextureBuffer(ShadowMap), ShadeEffect, Cam, EntityX(OBJ, True, 0.0), EntityY(OBJ, True, 0.0), EntityZ(OBJ, True, 0.0), EntityX(OBJ, True, 1.0), EntityY(OBJ, True, 1.0), EntityZ(OBJ, True, 1.0), Range)
 			ScaledNormalOffset = 2.0 * DEFERRED_LIGHT_POINT_CULLING_SCALE_TAN * Range
 			ScaledNormalOffset *= NORMAL_OFFSET
 			EffectFloat(ShadeEffect, "NormalOffset", ScaledNormalOffset)
@@ -974,7 +1011,7 @@ Function RenderShadowMap%(ShadeEffect%, MainCam%, ShadowMap%, LType%, OBJ%, Rang
 		Case DEFERRED_LIGHT_SPOT
 			;[Block]
 			ShadowManagerSetParams(SHADOW_BIAS, SLOPE_BIAS, 16, CurrentTween)
-			ShadowManagerRenderSpot(ShadowManagerSlotSpot, TextureBuffer(DummyTexture), TextureBuffer(ShadowMap), ShadeEffect, MainCam, EntityX(OBJ, True, 0.0), EntityY(OBJ, True, 0.0), EntityZ(OBJ, True, 0.0), EntityPitch(OBJ, True, 0.0), EntityYaw(OBJ, True, 0.0), EntityX(OBJ, True, 1.0), EntityY(OBJ, True, 1.0), EntityZ(OBJ, True, 1.0), EntityPitch(OBJ, True, 1.0), EntityYaw(OBJ, True, 1.0), Range, FOV)
+			ShadowManagerRenderSpot(ShadowManagerSlotSpot, TextureBuffer(DummyTexture), TextureBuffer(ShadowMap), ShadeEffect, Cam, EntityX(OBJ, True, 0.0), EntityY(OBJ, True, 0.0), EntityZ(OBJ, True, 0.0), EntityPitch(OBJ, True, 0.0), EntityYaw(OBJ, True, 0.0), EntityX(OBJ, True, 1.0), EntityY(OBJ, True, 1.0), EntityZ(OBJ, True, 1.0), EntityPitch(OBJ, True, 1.0), EntityYaw(OBJ, True, 1.0), Range, FOV)
 			ScaledNormalOffset = 2.0 * FOVTan * Range
 			ScaledNormalOffset *= NORMAL_OFFSET
 			EffectFloat(ShadeEffect, "NormalOffset", ScaledNormalOffset)

@@ -19,7 +19,8 @@ float D_GGX(float NdotH, float roughness)
 
 float3 F_Schlick(float VdotH, float3 F0)
 {
-    float fc = pow(clamp(1.0 - VdotH, 0.0, 1.0), 5.0);
+    float oneMinusVdotH = saturate(1.0 - VdotH);
+    float fc = oneMinusVdotH * oneMinusVdotH * oneMinusVdotH * oneMinusVdotH * oneMinusVdotH;
     return saturate(50.0 * F0.g) * fc + (1 - fc) * F0;
 }
 

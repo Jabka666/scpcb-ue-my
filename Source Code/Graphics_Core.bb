@@ -285,11 +285,7 @@ End Function
 
 Function PlayIntroMovie%()
 	Local MovieFile$ = "GFX\Menu\startup_Intro"
-	
-	If FileType(MovieFile + ".webm") <> 1 Then Return
-	
-	Local Movie% = OpenMovie(MovieFile + ".webm")
-	If Movie = 0 Then Return
+	Local Movie% = OpenMovie_Strict(MovieFile + ".webm")
 	
 	HidePointer()
 	
@@ -304,6 +300,7 @@ Function PlayIntroMovie%()
 	
 	Local DrawWidth% = opt\GraphicWidth
 	Local DrawHeight% = Int(Float(DrawWidth) * Float(MovieHeightValue) / Float(MovieWidthValue))
+	
 	If DrawHeight > opt\GraphicHeight
 		DrawHeight = opt\GraphicHeight
 		DrawWidth = Int(Float(DrawHeight) * Float(MovieWidthValue) / Float(MovieHeightValue))
@@ -337,14 +334,11 @@ Function PlayIntroMovie%()
 	ResetTimingAccumulator()
 End Function
 
-Const SPIRAL_MOVIE_CHANCE% = 5
-Const SPIRAL_MOVIE_FADE_TIME% = 250
-
 Function ShouldPlaySpiralMovie%()
 	Local MovieFile$ = "GFX\Menu\spiral"
 	
 	If FileType(MovieFile + ".webm") <> 1 Lor FileType(MovieFile + ".ogg") <> 1 Then Return(False)
-	Return(Rand(100) <= SPIRAL_MOVIE_CHANCE)
+	Return(Rand(100) <= 5)
 End Function
 
 Function PlaySpiralMovie%()
@@ -353,10 +347,13 @@ Function PlaySpiralMovie%()
 	If FileType(MovieFile + ".webm") <> 1 Lor FileType(MovieFile + ".ogg") <> 1 Then Return(False)
 	
 	Local Movie% = OpenMovie(MovieFile + ".webm")
+	
 	If Movie = 0 Then Return(False)
 	
 	SetStreamPaused_Strict(MusicCHN, True)
+	
 	Local MovieAudio% = StreamSound_Strict(MovieFile + ".ogg", opt\SFXVolume * opt\MasterVolume)
+	
 	If MovieAudio <= 0
 		SetStreamPaused_Strict(MusicCHN, False)
 		CloseMovie(Movie) : Movie = 0
@@ -365,6 +362,7 @@ Function PlaySpiralMovie%()
 	
 	Local MovieWidthValue% = MovieWidth(Movie)
 	Local MovieHeightValue% = MovieHeight(Movie)
+	
 	If MovieWidthValue <= 0 Lor MovieHeightValue <= 0
 		MovieWidthValue = 16
 		MovieHeightValue = 9
@@ -372,6 +370,7 @@ Function PlaySpiralMovie%()
 	
 	Local DrawWidth% = opt\GraphicWidth
 	Local DrawHeight% = Int(Float(DrawWidth) * Float(MovieHeightValue) / Float(MovieWidthValue))
+	
 	If DrawHeight > opt\GraphicHeight
 		DrawHeight = opt\GraphicHeight
 		DrawWidth = Int(Float(DrawHeight) * Float(MovieWidthValue) / Float(MovieHeightValue))
@@ -383,27 +382,29 @@ Function PlaySpiralMovie%()
 	Local MovieTimeout% = 120000
 	Local MovieDuration# = MovieLength(Movie)
 	Local MovieDurationMS% = Int(MovieDuration * 1000.0)
+	
 	If MovieDuration > 0.0 Then MovieTimeout = Min(MovieDurationMS + 5000, MovieTimeout)
 	
-	Local CurrentTime%, Elapsed%, PressedKey%, FadeAlpha#
+	Local CurrTime%, Elapsed%, PressedKey%, FadeAlpha#
 	Local Closing% = False
 	Local FadeOutStart% = 0
+	Local FadeTime% = 250
 	
 	HidePointer()
 	ResetInput()
 	
 	Repeat
-		CurrentTime = MilliSecs()
-		Elapsed = CurrentTime - MovieStartTime
+		CurrTime = MilliSecs()
+		Elapsed = CurrTime - MovieStartTime
 		PressedKey = GetKey()
 		
 		If (Not Closing)
 			If PressedKey = 27 Lor PressedKey = 32 Lor PressedKey = 13 Lor MouseHit(1)
 				Closing = True
-				FadeOutStart = CurrentTime
+				FadeOutStart = CurrTime
 			ElseIf (Not MoviePlaying(Movie)) Lor (Not IsStreamPlaying_Strict(MovieAudio)) Lor Elapsed >= MovieTimeout
 				Closing = True
-				FadeOutStart = CurrentTime - SPIRAL_MOVIE_FADE_TIME
+				FadeOutStart = CurrTime - FadeTime
 			EndIf
 		EndIf
 		
@@ -413,11 +414,11 @@ Function PlaySpiralMovie%()
 		
 		FadeAlpha = 0.0
 		If Closing
-			FadeAlpha = 255.0 * Clamp(Float(CurrentTime - FadeOutStart) / Float(SPIRAL_MOVIE_FADE_TIME), 0.0, 1.0)
-		ElseIf Elapsed < SPIRAL_MOVIE_FADE_TIME
-			FadeAlpha = 255.0 * (1.0 - (Float(Elapsed) / Float(SPIRAL_MOVIE_FADE_TIME)))
-		ElseIf MovieDurationMS > 0 And (MovieDurationMS - Elapsed) < SPIRAL_MOVIE_FADE_TIME
-			FadeAlpha = 255.0 * (1.0 - (Float(MovieDurationMS - Elapsed) / Float(SPIRAL_MOVIE_FADE_TIME)))
+			FadeAlpha = 255.0 * Clamp(Float(CurrTime - FadeOutStart) / Float(FadeTime), 0.0, 1.0)
+		ElseIf Elapsed < FadeTime
+			FadeAlpha = 255.0 * (1.0 - (Float(Elapsed) / Float(FadeTime)))
+		ElseIf MovieDurationMS > 0 And (MovieDurationMS - Elapsed) < FadeTime
+			FadeAlpha = 255.0 * (1.0 - (Float(MovieDurationMS - Elapsed) / Float(FadeTime)))
 		EndIf
 		
 		If FadeAlpha > 0.0
@@ -428,22 +429,23 @@ Function PlaySpiralMovie%()
 		
 		Delay(10)
 		Flip(False)
-	Until Closing And ((CurrentTime - FadeOutStart) >= SPIRAL_MOVIE_FADE_TIME)
+	Until Closing And ((CurrTime - FadeOutStart) >= FadeTime)
 	
 	StopStream_Strict(MovieAudio) : MovieAudio = 0
 	CloseMovie(Movie) : Movie = 0
 	SetStreamPaused_Strict(MusicCHN, False)
 	
 	Local GameFadeStart% = MilliSecs()
+	
 	Repeat
 		RenderGame()
-		FadeAlpha = 255.0 * (1.0 - Clamp(Float(MilliSecs() - GameFadeStart) / Float(SPIRAL_MOVIE_FADE_TIME), 0.0, 1.0))
+		FadeAlpha = 255.0 * (1.0 - Clamp(Float(MilliSecs() - GameFadeStart) / Float(FadeTime), 0.0, 1.0))
 		Color(0, 0, 0, FadeAlpha)
 		Rect(0, 0, opt\GraphicWidth, opt\GraphicHeight, True)
 		Color(255, 255, 255)
 		Delay(10)
 		Flip(False)
-	Until (MilliSecs() - GameFadeStart) >= SPIRAL_MOVIE_FADE_TIME
+	Until (MilliSecs() - GameFadeStart) >= FadeTime
 	
 	HidePointer()
 	ResetInput()
