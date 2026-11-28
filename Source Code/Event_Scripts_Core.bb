@@ -3272,8 +3272,6 @@ Function UpdateEvent_Cont2_012%(e.Events)
 					e\SoundCHN = LoopSoundEx(e\Sound, e\SoundCHN, Camera, e\room\Objects[0], 10.0, Max(e\EventState * 0.0111, 0.0))
 					
 					If e\EventState4 < 2.0
-						GiveAchievement("012")
-						
 						e\EventState = CurveValue(90.0, e\EventState, 500.0)
 						
 						UpdateRedLight(e\room\RoomLights[0], 1500, 800)
@@ -3292,6 +3290,7 @@ Function UpdateEvent_Cont2_012%(e.Events)
 									EndIf
 								Next
 								e\EventState4 = 2.0
+								GiveAchievement("012")
 							EndIf
 							If NotProtected
 								If InteractObject(e\room\RoomLevers[0]\OBJ, 0.8) Then CreateMsg(GetLocalString("msg", "012.obsessed"))
