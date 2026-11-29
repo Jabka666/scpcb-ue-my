@@ -303,6 +303,7 @@ Function SaveGame%(File$)
 	WriteInt(f, Temp)
 	For r.Rooms = Each Rooms
 		WriteInt(f, r\RoomTemplate\ID)
+		WriteString(f, r\VariantPath)
 		WriteInt(f, r\Angle)
 		WriteFloat(f, r\x)
 		WriteFloat(f, r\y)
@@ -987,6 +988,7 @@ Function LoadGame%(File$)
 	Temp = ReadInt(f)
 	For i = 1 To Temp
 		Local RoomTemplateID% = ReadInt(f)
+		Local VariantPath$ = ReadString(f)
 		Local Angle% = ReadInt(f)
 		
 		x = ReadFloat(f)
@@ -1004,6 +1006,8 @@ Function LoadGame%(File$)
 			If rt\ID = RoomTemplateID
 				r.Rooms = CreateRoom(Level, rt\Shape, x, y, z, rt\RoomID, Angle)
 				r\Found = Found
+				r\VariantAssigned = True
+				LoadRoomVariant(r, VariantPath)
 				Exit
 			EndIf
 		Next
@@ -1984,6 +1988,7 @@ Function LoadGameQuick%(File$)
 	Temp = ReadInt(f)
 	For i = 1 To Temp
 		ReadInt(f)
+		Local VariantPath$ = ReadString(f)
 		
 		Local Angle% = ReadInt(f)
 		
@@ -2002,6 +2007,7 @@ Function LoadGameQuick%(File$)
 		For r.Rooms = Each Rooms
 			If r\x = x And r\z = z
 				r\Found = Found
+				If r\VariantPath <> VariantPath Then LoadRoomVariant(r, VariantPath)
 				Exit
 			EndIf
 		Next
