@@ -6072,7 +6072,7 @@ Function UpdateEvent_Room2_Servers_HCZ%(e.Events)
 			e\SoundCHN2 = LoopSoundEx(e\Sound2, e\SoundCHN2, Camera, e\room\RoomLevers[1]\BaseOBJ, 6.0, e\EventState3)
 		Else
 			StopChannel(e\SoundCHN2) : e\SoundCHN2 = 0
-		
+		EndIf
 		If y And x And z
 			For i = 0 To 1
 				e\room\RoomDoors[i]\Locked = 0
