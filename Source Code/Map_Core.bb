@@ -16,6 +16,7 @@ Type Props
 	Field room.Rooms
 	Field TexPath$
 	Field IsCooler%
+	Field IsRoomVariant%
 End Type
 
 Type TempProps
@@ -564,7 +565,7 @@ Function RemoveSoundEmitter%(se.SoundEmitters)
 End Function
 
 ; ~ TODO: REWRITE THIS. MESH (PROPS, LIGHTS AND ETC) SHOULDN'T BE ATTACHED TO ROOMS ONLY
-Function LoadRMesh%(File$, rt.RoomTemplates, HasCollision% = True)
+Function LoadRMesh%(File$, rt.RoomTemplates, HasCollision% = True, VariantRoom.Rooms = Null)
 	CatchErrors("LoadRMesh(" + File + ")")
 	
 	; ~ Read the file
@@ -748,10 +749,17 @@ Function LoadRMesh%(File$, rt.RoomTemplates, HasCollision% = True)
 	Count = ReadInt(f) ; ~ Point entities
 	
 	Local ts.TempScreens, twp.TempWayPoints, tl.TempLights, tse.TempSoundEmitters, tp.TempProps
+	Local VariantProp.Props
 	Local lColor$, Intensity#
 	Local ff%, Temp2s$
+	Local PropName$, PropTexture$
+	Local PropX#, PropY#, PropZ#
+	Local PropPitch#, PropYaw#, PropRoll#
+	Local PropScaleX#, PropScaleY#, PropScaleZ#
+	Local PropHasCollision%, PropFX%
+	Local PropR#, PropG#, PropB#
 	
-	If rt <> Null ; ~ TEMPORARY SOLUTION
+	If rt <> Null Lor VariantRoom <> Null ; ~ TEMPORARY SOLUTION
 		For i = 1 To Count
 			Temp1s = ReadString(f)
 			Select Temp1s
@@ -899,35 +907,57 @@ Function LoadRMesh%(File$, rt.RoomTemplates, HasCollision% = True)
 					;[End Block]
 				Case "mesh"
 					;[Block]
-					tp.TempProps = New TempProps
-					tp\RoomTemplate = rt
+					PropX = ReadFloat(f)
+					PropY = ReadFloat(f)
+					PropZ = ReadFloat(f)
 					
-					tp\x = ReadFloat(f) * RoomScale
-					tp\y = ReadFloat(f) * RoomScale
-					tp\z = ReadFloat(f) * RoomScale
+					PropName = ReadString(f) + ".b3d"
 					
-					Temp2s = ReadString(f)
-					tp\Name = Temp2s + ".b3d"
+					PropPitch = ReadFloat(f)
+					PropYaw = ReadFloat(f)
+					PropRoll = ReadFloat(f)
 					
-					tp\Pitch = ReadFloat(f)
-					tp\Yaw = ReadFloat(f)
-					tp\Roll = ReadFloat(f)
+					PropScaleX = ReadFloat(f)
+					PropScaleY = ReadFloat(f)
+					PropScaleZ = ReadFloat(f)
 					
-					tp\ScaleX = ReadFloat(f)
-					tp\ScaleY = ReadFloat(f)
-					tp\ScaleZ = ReadFloat(f)
-					
-					tp\HasCollision = ReadByte(f)
-					tp\FX = ReadInt(f)
-					tp\Texture = ReadString(f)
+					PropHasCollision = ReadByte(f)
+					PropFX = ReadInt(f)
+					PropTexture = ReadString(f)
 					If RMeshVersion >= 3
-						tp\R = ReadFloat(f)
-						tp\G = ReadFloat(f)
-						tp\B = ReadFloat(f)
+						PropR = ReadFloat(f)
+						PropG = ReadFloat(f)
+						PropB = ReadFloat(f)
 					Else
-						tp\R = 255
-						tp\G = 255
-						tp\B = 255
+						PropR = 255
+						PropG = 255
+						PropB = 255
+					EndIf
+					
+					If rt <> Null
+						tp.TempProps = New TempProps
+						tp\RoomTemplate = rt
+						tp\x = PropX * RoomScale
+						tp\y = PropY * RoomScale
+						tp\z = PropZ * RoomScale
+						tp\Name = PropName
+						tp\Pitch = PropPitch
+						tp\Yaw = PropYaw
+						tp\Roll = PropRoll
+						tp\ScaleX = PropScaleX
+						tp\ScaleY = PropScaleY
+						tp\ScaleZ = PropScaleZ
+						tp\HasCollision = PropHasCollision
+						tp\FX = PropFX
+						tp\Texture = PropTexture
+						tp\R = PropR
+						tp\G = PropG
+						tp\B = PropB
+					Else
+						VariantProp.Props = CreateProp(VariantRoom, PropName, 0.0, 0.0, 0.0, PropPitch, PropYaw, PropRoll, PropScaleX, PropScaleY, PropScaleZ, PropHasCollision, PropFX, PropTexture, PropR, PropG, PropB)
+						PositionEntity(VariantProp\OBJ, PropX, PropY, PropZ)
+						RotateEntity(VariantProp\OBJ, PropPitch, PropYaw, PropRoll)
+						VariantProp\IsRoomVariant = True
 					EndIf
 					;[End Block]
 				Case "reflectionprobe" ; ~ Skip
@@ -1690,6 +1720,14 @@ Type RoomTemplates
 	Field BoundsMidX#, BoundsMidY#, BoundsMidZ#
 End Type
 
+Type RoomVariants
+	Field RoomTemplate.RoomTemplates
+	Field Path$
+	Field Ordinal%
+	Field Used%
+	Field ShuffleKey#
+End Type
+
 ; ~ Room ID constants
 ;[Block]
 ; ~ LCZ
@@ -2275,7 +2313,9 @@ Function LoadRoomTemplates%(File$)
 	
 	Local Loc$, i%
 	Local rt.RoomTemplates = Null
+	Local rv.RoomVariants, rv2.RoomVariants
 	Local StrTemp$ = ""
+	Local VariantCount%, DuplicateVariant%
 	Local f% = OpenFile_Strict(File)
 	
 	While (Not Eof(f))
@@ -2322,6 +2362,30 @@ Function LoadRoomTemplates%(File$)
 			rt\Commonness = Clamp(IniGetInt(File, Loc, "Commonness"), 0, 100)
 			rt\DisableDecals = IniGetInt(File, Loc, "DisableDecals")
 			rt\DisableOverlapCheck = IniGetInt(File, Loc, "DisableOverlapCheck")
+			
+			VariantCount = Max(IniGetInt(File, Loc, "VariantCount"), 0)
+			For i = 1 To VariantCount
+				StrTemp = Replace(Trim(IniGetString(File, Loc, "Variant" + i)), "/", "\")
+				If StrTemp = ""
+					DebugLog("Room variant entry is empty: " + Loc + "/Variant" + i)
+				Else
+					DuplicateVariant = False
+					For rv2.RoomVariants = Each RoomVariants
+						If Lower(rv2\Path) = Lower(StrTemp)
+							DuplicateVariant = True
+							Exit
+						EndIf
+					Next
+					If DuplicateVariant
+						DebugLog("Duplicate room variant ignored: " + StrTemp)
+					Else
+						rv.RoomVariants = New RoomVariants
+						rv\RoomTemplate = rt
+						rv\Path = StrTemp
+						rv\Ordinal = i
+					EndIf
+				EndIf
+			Next
 		EndIf
 	Wend
 	
@@ -2348,6 +2412,12 @@ Function LoadRoomMesh%(rt.RoomTemplates)
 End Function
 
 Function RemoveRoomTemplate%(rt.RoomTemplates)
+	Local rv.RoomVariants
+	
+	For rv.RoomVariants = Each RoomVariants
+		If rv\RoomTemplate = rt Then Delete(rv)
+	Next
+	
 	FreeEntity(rt\OBJ) : rt\OBJ = 0
 	Delete(rt)
 End Function
@@ -2394,6 +2464,9 @@ Type Rooms
 	Field BoundingBox%, BoundingBoxFull%
 	Field HiddenAlpha% = True
 	Field RoomCenter%
+	Field VariantOBJ%
+	Field VariantPath$
+	Field VariantAssigned%
 End Type
 
 Global PlayerRoom.Rooms
@@ -2533,10 +2606,139 @@ Function RemoveRoom%(r.Rooms)
 	For i = 0 To MaxRoomObjects - 1
 		If r\Objects[i] <> 0 Then FreeEntity(r\Objects[i]) : r\Objects[i] = 0
 	Next
+	ClearRoomVariant(r)
 	
 	If r\RoomCenter <> 0 Then FreeEntity(r\RoomCenter) : r\RoomCenter = 0
 	FreeEntity(r\OBJ) : r\OBJ = 0
 	Delete(r)
+End Function
+
+Function IsRoomVariantFileValid%(Path$)
+	If FileType(Path) <> 1
+		DebugLog("Room variant file not found: " + Path)
+		Return(False)
+	EndIf
+	
+	Local f% = ReadFile(Path)
+	If f = 0
+		DebugLog("Room variant file could not be opened: " + Path)
+		Return(False)
+	EndIf
+	
+	Local Header$ = ReadString(f)
+	CloseFile(f)
+	
+	If Header <> "RoomMesh" And Header <> "RoomMesh2" And Header <> "RoomMesh2.1"
+		DebugLog("Room variant has an invalid RMesh header: " + Path)
+		Return(False)
+	EndIf
+	Return(True)
+End Function
+
+Function ClearRoomVariant%(r.Rooms)
+	Local p.Props
+	
+	For p.Props = Each Props
+		If p\room = r And p\IsRoomVariant Then RemoveProp(p)
+	Next
+	
+	If r\VariantOBJ <> 0
+		EntityParent(r\VariantOBJ, 0)
+		FreeEntity(r\VariantOBJ) : r\VariantOBJ = 0
+	EndIf
+	r\VariantPath = ""
+End Function
+
+Function LoadRoomVariant%(r.Rooms, Path$)
+	ClearRoomVariant(r)
+	If Path = "" Then Return(True)
+	If (Not IsRoomVariantFileValid(Path)) Then Return(False)
+	
+	r\VariantOBJ = LoadRMesh(Path, Null, True, r)
+	If r\VariantOBJ = 0
+		DebugLog("Room variant failed to load: " + Path)
+		Return(False)
+	EndIf
+	
+	EntityParent(r\VariantOBJ, r\OBJ)
+	PositionEntity(r\VariantOBJ, 0.0, 0.0, 0.0)
+	RotateEntity(r\VariantOBJ, 0.0, 0.0, 0.0)
+	ScaleEntity(r\VariantOBJ, 1.0, 1.0, 1.0)
+	EntityType(r\VariantOBJ, HIT_MAP)
+	EntityPickMode(r\VariantOBJ, True)
+	r\VariantPath = Path
+	Return(True)
+End Function
+
+Function FindNextVariantRoom.Rooms(rt.RoomTemplates)
+	Local r.Rooms, Result.Rooms = Null
+	
+	For r.Rooms = Each Rooms
+		If r\RoomTemplate = rt And (Not r\VariantAssigned)
+			If Result = Null
+				Result = r
+			ElseIf r\x < Result\x Lor (r\x = Result\x And r\z < Result\z) Lor (r\x = Result\x And r\z = Result\z And r\y < Result\y)
+				Result = r
+			EndIf
+		EndIf
+	Next
+	Return(Result)
+End Function
+
+Function FindNextRoomVariant.RoomVariants(rt.RoomTemplates)
+	Local rv.RoomVariants, Result.RoomVariants = Null
+	
+	For rv.RoomVariants = Each RoomVariants
+		If rv\RoomTemplate = rt And (Not rv\Used)
+			If Result = Null
+				Result = rv
+			ElseIf rv\ShuffleKey < Result\ShuffleKey Lor (rv\ShuffleKey = Result\ShuffleKey And rv\Ordinal < Result\Ordinal)
+				Result = rv
+			EndIf
+		EndIf
+	Next
+	Return(Result)
+End Function
+
+Function AssignRoomVariants%()
+	Local rt.RoomTemplates, rv.RoomVariants, r.Rooms
+	Local HasVariants%, Seed%
+	
+	For r.Rooms = Each Rooms
+		r\VariantAssigned = False
+	Next
+	
+	For rt.RoomTemplates = Each RoomTemplates
+		HasVariants = False
+		For rv.RoomVariants = Each RoomVariants
+			If rv\RoomTemplate = rt
+				rv\Used = False
+				Seed = GenerateSeedNumber(RandomSeed + "|" + rt\Name + "|" + Lower(rv\Path))
+				rv\ShuffleKey = GetSeedValue(0.0, 1000000.0, Seed)
+				If IsRoomVariantFileValid(rv\Path)
+					HasVariants = True
+				Else
+					rv\Used = True
+				EndIf
+			EndIf
+		Next
+		
+		If HasVariants
+			Repeat
+				r.Rooms = FindNextVariantRoom(rt)
+				If r = Null Then Exit
+				r\VariantAssigned = True
+				
+				rv.RoomVariants = FindNextRoomVariant(rt)
+				If rv <> Null
+					rv\Used = True
+					If LoadRoomVariant(r, rv\Path)
+						If opt\DebugMode Then DebugLog("Room variant assigned: " + rt\Name + " at " + r\x + ", " + r\y + ", " + r\z + " -> " + rv\Path)
+					EndIf
+				EndIf
+			Forever
+		EndIf
+	Next
 End Function
 
 Type TempWayPoints
@@ -5375,6 +5577,7 @@ Function HideRoomsNoColl%(room.Rooms)
 			EndIf
 		Next
 		
+		If room\VariantOBJ <> 0 Then HideEntity(room\VariantOBJ)
 		HideEntity(room\OBJ)
 		Return(True)
 	EndIf
@@ -5432,6 +5635,7 @@ Function ShowRoomsNoColl%(room.Rooms)
 		Next
 		
 		ShowEntity(room\OBJ)
+		If room\VariantOBJ <> 0 Then ShowEntity(room\VariantOBJ)
 		Return(True)
 	EndIf
 	Return(False)
@@ -5502,6 +5706,7 @@ Function HideRoomsColl%(room.Rooms)
 			EndIf
 		Next
 		
+		If room\VariantOBJ <> 0 Then EntityAlpha(GetChild(room\VariantOBJ, 2), 0.0)
 		EntityAlpha(GetChild(room\OBJ, 2), 0.0)
 		room\HiddenAlpha = True
 		Return(True)
@@ -5566,6 +5771,7 @@ Function ShowRoomsColl%(room.Rooms)
 			EndIf
 		Next
 		
+		If room\VariantOBJ <> 0 Then EntityAlpha(GetChild(room\VariantOBJ, 2), 1.0)
 		CaptureEntity(room\OBJ)
 		EntityAlpha(GetChild(room\OBJ, 2), 1.0)
 		room\HiddenAlpha = False
@@ -6729,6 +6935,8 @@ Function CreateMap%()
 		Next
 		If (Not Overlapped) Then Exit
 	Next
+	
+	AssignRoomVariants()
 	
 	If opt\DebugMode
 		Repeat
