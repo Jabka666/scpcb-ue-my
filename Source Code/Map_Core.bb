@@ -335,12 +335,12 @@ Function CreateAlarmLamp.AlarmLamp(room.Rooms, x#, y#, z#, Range#, R%, G%, B%, P
 	EntityParent(al\ConeOBJ2, al\OBJ)
 	
 	al\light = AddLight(Null, x, y, z, DEFERRED_LIGHT_SPOT, Range, R, G, B, False, SpriteScale, CastShadows, FOV)
-	al\light\Scattering = 0.0
+	al\light\Scattering = 0.0 : al\light\Flickers = False
 	RotateEntity(al\light\OBJ, 0.0, 0.0, 0.0)
 	EntityParent(al\light\OBJ, al\OBJ)
 	
 	al\light = AddLight(Null, x, y, z, DEFERRED_LIGHT_SPOT, Range, R, G, B, False, SpriteScale, CastShadows, FOV)
-	al\light\Scattering = 0.0
+	al\light\Scattering = 0.0 : al\light\Flickers = False
 	RotateEntity(al\light\OBJ, 180.0, 0.0, 0.0)
 	EntityParent(al\light\OBJ, al\OBJ)
 	
@@ -5113,7 +5113,7 @@ Function CreateScreen.Screens(room.Rooms, x#, y#, z#, Pitch#, Yaw#, Roll#, Scale
 	SetScreenTexture(s)
 	
 	s\light = AddLight(room, x, y, z, DEFERRED_LIGHT_SPOT, 100.0 * LightRangeScale, 220, 220, 220, False, 0.0, False, 160.0)
-	s\light\Scattering = 0.0
+	s\light\Scattering = 0.0 : s\light\Flickers = False
 	RotateEntity(s\light\OBJ, Pitch, Yaw, Roll, True)
 	MoveEntity(s\light\OBJ, 0.0, 0.0, 0.005)
 	
