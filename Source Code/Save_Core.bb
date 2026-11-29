@@ -2364,7 +2364,10 @@ Function LoadGameQuick%(File$)
 				;[End Block]
 			Case e_cont1_079
 				;[Block]
-				If e\EventState = 1.0 Then HideEntity(e\room\Objects[1])
+				If e\EventState = 1.0
+					HideEntity(e\room\Objects[1])
+					HideEntity(e\room\Objects[2])
+				EndIf
 				;[End Block]
 			Case e_cont1_106
 				;[Block]

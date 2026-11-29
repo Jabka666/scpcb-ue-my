@@ -4794,18 +4794,31 @@ Function UpdateEvent_Cont1_079%(e.Events)
 							e\EventState3 = Int((e\EventState3 + 1.0) Mod 6)
 							EntityTexture(e\room\Objects[1], mon_I\MonitorOverlayID[MONITOR_079_OVERLAYS_2], e\EventState3)
 							UpdateEntityMaterial(e\room\Objects[1], DEFERRED_FULLBRIGHT Or DEFERRED_TRANSPARENT, e\EventState3)
-							If EntityHidden(e\room\Objects[1]) Then ShowEntity(e\room\Objects[1])
+							If EntityHidden(e\room\Objects[1])
+								ShowEntity(e\room\Objects[2])
+								ShowEntity(e\room\Objects[1])
+							EndIf
 						ElseIf Rand(10) = 1
-							If (Not EntityHidden(e\room\Objects[1])) Then HideEntity(e\room\Objects[1])
+							If (Not EntityHidden(e\room\Objects[1]))
+								HideEntity(e\room\Objects[2])
+								HideEntity(e\room\Objects[1])
+							EndIf
 						EndIf
 					Else
 						StopStream_Strict(e\SoundCHN) : e\SoundCHN = 0 : e\SoundCHN_IsStream = False
 					EndIf
 				ElseIf e\EventState > 1.0
-					If EntityHidden(e\room\Objects[1]) Then ShowEntity(e\room\Objects[1])
-					If Rand(4) = 1 Then e\EventState3 = Int((e\EventState3 + 1.0) Mod 12)
-					EntityTexture(e\room\Objects[1], mon_I\MonitorOverlayID[MONITOR_079_OVERLAYS_1], e\EventState3)
-					UpdateEntityMaterial(e\room\Objects[1], DEFERRED_FULLBRIGHT Or DEFERRED_TRANSPARENT, e\EventState3)
+					If EntityHidden(e\room\Objects[1])
+						ShowEntity(e\room\Objects[2])
+						ShowEntity(e\room\Objects[1])
+					EndIf
+					If Rand(4) = 1
+						LightRange(e\room\Objects[2], Rnd(62.0, 68.0) * LightRangeScale)
+						LightColor(e\room\Objects[2], Rnd(250.0, 255.0), Rnd(250.0, 255.0), Rnd(250.0, 255.0))
+						e\EventState3 = Int((e\EventState3 + 1.0) Mod 12)
+						EntityTexture(e\room\Objects[1], mon_I\MonitorOverlayID[MONITOR_079_OVERLAYS_1], e\EventState3)
+						UpdateEntityMaterial(e\room\Objects[1], DEFERRED_FULLBRIGHT Or DEFERRED_TRANSPARENT, e\EventState3)
+					EndIf
 				EndIf
 			EndIf
 		Else

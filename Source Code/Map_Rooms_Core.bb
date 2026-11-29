@@ -2378,6 +2378,15 @@ Function FillRoom%(r.Rooms)
 			SetDeferredEntity(r\Objects[1], False, DEFERRED_FULLBRIGHT Or DEFERRED_TRANSPARENT)
 			HideEntity(r\Objects[1])
 			
+			r\Objects[2] = CreateLight(DEFERRED_LIGHT_POINT, r\Objects[0])
+			r\ScriptedObject[2] = True
+			LightRange(r\Objects[2], 65.0 * LightRangeScale)
+			LightCastShadows(r\Objects[2], False)
+			LightFOV(r\Objects[2], 160.0)
+			LightScattering(r\Objects[2], 0.0)
+			MoveEntity(r\Objects[2], 0.1, 0.05, -0.2)
+			HideEntity(r\Objects[2])
+			
 			Intensity = 0.8
 			CreateAlarmLamp(r, r\x, r\y - 4359.0 * RoomScale, r\z + 1096.0 * RoomScale, 800.0 * LightRangeScale, 255 * Intensity, 50 * Intensity, 50 * Intensity, 0.0, 90.0, 90.0, 5.0)
 			
