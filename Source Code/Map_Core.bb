@@ -552,7 +552,11 @@ Function UpdateSoundEmitters%()
 	For se.SoundEmitters = Each SoundEmitters
 		If se\room <> Null
 			If se\room = PlayerRoom Lor se\room\Dist < 6.0
-				If EntityDistanceSquared(se\OBJ, me\Collider) < (se\Range * se\Range) Then se\SoundCHN = LoopSoundEx(snd_I\RoomAmbience[se\ID - 1], se\SoundCHN, Camera, se\OBJ, se\Range)
+				If EntityDistanceSquared(se\OBJ, me\Collider) < (se\Range * se\Range)
+					se\SoundCHN = LoopSoundEx(snd_I\RoomAmbience[se\ID - 1], se\SoundCHN, Camera, se\OBJ, se\Range)
+				Else
+					If se\SoundCHN <> 0 Then StopChannel(se\SoundCHN) : se\SoundCHN = 0
+				EndIf
 			EndIf
 		EndIf
 	Next
@@ -752,12 +756,6 @@ Function LoadRMesh%(File$, rt.RoomTemplates, HasCollision% = True, VariantRoom.R
 	Local VariantProp.Props
 	Local lColor$, Intensity#
 	Local ff%, Temp2s$
-	Local PropName$, PropTexture$
-	Local PropX#, PropY#, PropZ#
-	Local PropPitch#, PropYaw#, PropRoll#
-	Local PropScaleX#, PropScaleY#, PropScaleZ#
-	Local PropHasCollision%, PropFX%
-	Local PropR#, PropG#, PropB#
 	
 	If rt <> Null Lor VariantRoom <> Null ; ~ TEMPORARY SOLUTION
 		For i = 1 To Count
@@ -907,31 +905,32 @@ Function LoadRMesh%(File$, rt.RoomTemplates, HasCollision% = True, VariantRoom.R
 					;[End Block]
 				Case "mesh"
 					;[Block]
-					PropX = ReadFloat(f)
-					PropY = ReadFloat(f)
-					PropZ = ReadFloat(f)
+					Local PropX# = ReadFloat(f)
+					Local PropY# = ReadFloat(f)
+					Local PropZ# = ReadFloat(f)
 					
-					PropName = ReadString(f) + ".b3d"
+					Local PropName$ = ReadString(f) + ".b3d"
 					
-					PropPitch = ReadFloat(f)
-					PropYaw = ReadFloat(f)
-					PropRoll = ReadFloat(f)
+					Local PropPitch# = ReadFloat(f)
+					Local PropYaw# = ReadFloat(f)
+					Local PropRoll# = ReadFloat(f)
 					
-					PropScaleX = ReadFloat(f)
-					PropScaleY = ReadFloat(f)
-					PropScaleZ = ReadFloat(f)
+					Local PropScaleX# = ReadFloat(f)
+					Local PropScaleY# = ReadFloat(f)
+					Local PropScaleZ# = ReadFloat(f)
 					
-					PropHasCollision = ReadByte(f)
-					PropFX = ReadInt(f)
-					PropTexture = ReadString(f)
+					Local PropHasCollision% = ReadByte(f)
+					Local PropFX% = ReadInt(f)
+					Local PropTexture$ = ReadString(f)
+					
+					Local PropR% = 255
+					Local PropG% = 255
+					Local PropB% = 255
+					
 					If RMeshVersion >= 3
 						PropR = ReadFloat(f)
 						PropG = ReadFloat(f)
 						PropB = ReadFloat(f)
-					Else
-						PropR = 255
-						PropG = 255
-						PropB = 255
 					EndIf
 					
 					If rt <> Null
@@ -953,7 +952,7 @@ Function LoadRMesh%(File$, rt.RoomTemplates, HasCollision% = True, VariantRoom.R
 						tp\R = PropR
 						tp\G = PropG
 						tp\B = PropB
-					Else
+					ElseIf VariantProp <> Null
 						VariantProp.Props = CreateProp(VariantRoom, PropName, 0.0, 0.0, 0.0, PropPitch, PropYaw, PropRoll, PropScaleX, PropScaleY, PropScaleZ, PropHasCollision, PropFX, PropTexture, PropR, PropG, PropB)
 						PositionEntity(VariantProp\OBJ, PropX, PropY, PropZ)
 						RotateEntity(VariantProp\OBJ, PropPitch, PropYaw, PropRoll)
@@ -2469,6 +2468,9 @@ Type Rooms
 	Field VariantAssigned%
 End Type
 
+Global ElectricalCenterExists%
+Global CafeteriaRoom.Rooms
+
 Global PlayerRoom.Rooms
 
 Function CreateRoom.Rooms(Zone%, RoomShape%, x#, y#, z#, RoomID% = -1, Angle# = 0.0)
@@ -2620,12 +2622,14 @@ Function IsRoomVariantFileValid%(Path$)
 	EndIf
 	
 	Local f% = ReadFile(Path)
+	
 	If f = 0
 		DebugLog("Room variant file could not be opened: " + Path)
 		Return(False)
 	EndIf
 	
 	Local Header$ = ReadString(f)
+	
 	CloseFile(f)
 	
 	If Header <> "RoomMesh" And Header <> "RoomMesh2" And Header <> "RoomMesh2.1"
@@ -2651,7 +2655,9 @@ End Function
 
 Function LoadRoomVariant%(r.Rooms, Path$)
 	ClearRoomVariant(r)
+	
 	If Path = "" Then Return(True)
+	
 	If (Not IsRoomVariantFileValid(Path)) Then Return(False)
 	
 	r\VariantOBJ = LoadRMesh(Path, Null, True, r)
@@ -2726,15 +2732,15 @@ Function AssignRoomVariants%()
 		If HasVariants
 			Repeat
 				r.Rooms = FindNextVariantRoom(rt)
+				
 				If r = Null Then Exit
+				
 				r\VariantAssigned = True
 				
 				rv.RoomVariants = FindNextRoomVariant(rt)
 				If rv <> Null
 					rv\Used = True
-					If LoadRoomVariant(r, rv\Path)
-						If opt\DebugMode Then DebugLog("Room variant assigned: " + rt\Name + " at " + r\x + ", " + r\y + ", " + r\z + " -> " + rv\Path)
-					EndIf
+					If LoadRoomVariant(r, rv\Path) Then DebugLog("Room variant assigned: " + rt\Name + " at " + r\x + ", " + r\y + ", " + r\z + " -> " + rv\Path)
 				EndIf
 			Forever
 		EndIf
@@ -7404,6 +7410,7 @@ Function RemoveChunkPart%(chp.ChunkPart)
 	Next
 	Delete(chp)
 End Function
+
 
 ;~IDEal Editor Parameters:
 ;~C#Blitz3D TSS

@@ -41,7 +41,7 @@ Function UpdateEvent_Room1_LCZ_106%(e.Events)
 			Case 2.0
 				;[Block]
 				If e\room\NPC[0]\State <> 1.0
-					e\EventState2 = e\EventState2 + fps\Factor[0]
+					e\EventState2 += fps\Factor[0]
 					If e\EventState2 > 85.0
 						e\room\NPC[0]\State = 1.0
 						e\EventState2 = 0.0
@@ -56,7 +56,7 @@ Function UpdateEvent_Room1_LCZ_106%(e.Events)
 				;[End Block]
 			Case 3.0
 				;[Block]
-				PositionEntity(n_I\Curr106\OBJ, EntityX(e\room\OBJ, True), 0.0, EntityZ(e\room\OBJ, True))
+				PositionEntity(n_I\Curr106\OBJ, e\room\x, 0.0, e\room\z)
 				PointEntity(n_I\Curr106\OBJ, e\room\NPC[0]\Collider)
 				RotateEntity(n_I\Curr106\OBJ, 0.0, EntityYaw(n_I\Curr106\OBJ), 0.0, True)
 				
@@ -95,23 +95,15 @@ Function UpdateEvent_Room1_LCZ_106%(e.Events)
 	EndIf
 End Function
 
-Function UpdateEvent_SCP_007_J%(e.Events)
-	If PlayerRoom = e\room Lor e\room\Dist < 5.0
-		Local r.Rooms, Cafeteria.Rooms
+Function UpdateEvent_SCP_007_J%(e.Events) ; ~ For room2_cafeteria and room1_scientists
+	If CafeteriaRoom = Null Then Return
+	
+	If PlayerRoom = e\room Lor PlayerRoom = CafeteriaRoom
 		Local ScientistMuffin%, CafeteriaMuffin%, CurrentMuffin%
 		Local Alpha#
 		
-		For r.Rooms = Each Rooms
-			If r\RoomTemplate\RoomID = r_room2_cafeteria
-				Cafeteria = r
-				Exit
-			EndIf
-		Next
-		If Cafeteria = Null Then Return
-		
 		ScientistMuffin = e\room\Objects[0]
-		CafeteriaMuffin = Cafeteria\Objects[3]
-		If ScientistMuffin = 0 Lor CafeteriaMuffin = 0 Then Return
+		CafeteriaMuffin = CafeteriaRoom\Objects[3]
 		
 		If e\EventState = 0.0
 			CurrentMuffin = ScientistMuffin
@@ -127,7 +119,7 @@ Function UpdateEvent_SCP_007_J%(e.Events)
 			e\EventState3 = 1.0
 			EntityAlpha(CurrentMuffin, 1.0)
 			
-			If ((e\EventState = 0.0 And PlayerRoom = e\room) Lor (e\EventState = 1.0 And PlayerRoom = Cafeteria)) And InteractObject(CurrentMuffin, 0.8)
+			If ((e\EventState = 0.0 And PlayerRoom = e\room) Lor (e\EventState = 1.0 And PlayerRoom = CafeteriaRoom)) And InteractObject(CurrentMuffin, 0.8)
 				If e\EventState4 = 0.0
 					CreateMsg(GetLocalString("msg", "007j_1"))
 					e\EventState2 = 1.0
@@ -136,7 +128,7 @@ Function UpdateEvent_SCP_007_J%(e.Events)
 				EndIf
 			EndIf
 		Else
-			e\EventState2 = e\EventState2 + fps\Factor[0]	
+			e\EventState2 += fps\Factor[0]	
 			If e\EventState2 >= 105.0
 				Alpha = Max(0.0, 1.0 - ((e\EventState2 - 105.0) / 24.5))
 				e\EventState3 = Alpha
@@ -168,7 +160,7 @@ Function UpdateEvent_Room1_Storage%(e.Events)
 		Local Temp#
 		
 		; ~ Clock disappearance timer
-		e\EventState = e\EventState + fps\Factor[0]
+		e\EventState += fps\Factor[0]
 		If e\EventState < 70.0
 			Temp = 1.0
 		ElseIf e\EventState < 140.0
@@ -250,13 +242,14 @@ Function UpdateEvent_Cont1_005%(e.Events)
 				Else
 					Local FrameX# = EntityX(e\room\RoomDoors[0]\FrameOBJ)
 					Local FrameZ# = EntityZ(e\room\RoomDoors[0]\FrameOBJ)
-					Local Dist# = DistanceSquared(EntityX(me\Collider), FrameX, EntityZ(me\Collider), FrameZ)
+					Local PlayerX# = EntityX(me\Collider)
+					Local PlayerZ# = EntityZ(me\Collider)
 					
-					If Dist < 0.16 And e\room\RoomDoors[0]\OpenState > 0.0 And (Not chs\NoTarget)
+					If DistanceSquared(PlayerX, FrameX, PlayerZ, FrameZ) < 0.16 And e\room\RoomDoors[0]\OpenState > 0.0 And (Not chs\NoTarget)
 						If e\EventState2 = 0.0 Then PlaySound_Strict(LoadTempSound("SFX\Room\SinkholeFall.ogg"))
 						
 						MakeMeUnplayable()
-						PositionEntity(me\Collider, CurveValue(FrameX, EntityX(me\Collider), 10.0), CurveValue(EntityY(e\room\RoomDoors[0]\FrameOBJ) - e\EventState2, EntityY(me\Collider), 25.0), CurveValue(FrameZ, EntityZ(me\Collider), 10.0), True)
+						PositionEntity(me\Collider, CurveValue(FrameX, PlayerX, 10.0), CurveValue(EntityY(e\room\RoomDoors[0]\FrameOBJ) - e\EventState2, EntityY(me\Collider), 25.0), CurveValue(FrameZ, PlayerZ, 10.0), True)
 						
 						me\DropSpeed = 0.0
 						
@@ -417,7 +410,7 @@ Function UpdateEvent_Cont1_173%(e.Events)
 		
 		If EntityX(me\Collider) < (e\room\x + 1384.0 * RoomScale) Then e\EventState = Max(e\EventState, 900.0)
 		If e\EventState >= 500.0
-			e\EventState = e\EventState + fps\Factor[0]
+			e\EventState += fps\Factor[0]
 		ElseIf EntityDistanceSquared(me\Collider, e\room\RoomDoors[2]\FrameOBJ) < 5.0
 			e\EventState = 500.0
 		EndIf
@@ -1856,7 +1849,7 @@ Function UpdateEvent_Cont1_205%(e.Events)
 					SetAnimTime(e\room\Objects[4], 434.0)
 				EndIf
 				
-				e\EventState2 = e\EventState2 + fps\Factor[0]
+				e\EventState2 += fps\Factor[0]
 			EndIf
 			
 			Select e\EventState
@@ -2032,7 +2025,7 @@ Function UpdateEvent_Cont1_205%(e.Events)
 						Next
 					EndIf
 					
-					e\EventState3 = e\EventState3 + fps\Factor[0]
+					e\EventState3 += fps\Factor[0]
 					If e\EventState3 > 50.0
 						If EntityHidden(e\room\RoomSecurityCams[0]\ScrOBJ) Then ShowEntity(e\room\RoomSecurityCams[0]\ScrOBJ)
 						For i = 0 To 1
@@ -2070,8 +2063,11 @@ Function UpdateEvent_Cont1_914%(e.Events)
 		
 		If EntityDistanceSquared(me\Collider, e\room\Objects[0]) < 0.64
 			EntityPick(Camera, 0.8)
+			
+			Local PickEntity% = PickedEntity()
+			
 			For i = 0 To 1
-				If PickedEntity() = e\room\Objects[i]
+				If PickEntity = e\room\Objects[i]
 					HandEntity = e\room\Objects[i]
 					If mo\MouseHit1 Lor mo\MouseDown1 Then GrabbedEntity = e\room\Objects[i]
 					Exit
@@ -2094,22 +2090,11 @@ Function UpdateEvent_Cont1_914%(e.Events)
 					EndIf
 					
 					If Angle < 181.0 And Angle > 90.0
-						LimitX = e\room\x - 712.0 * RoomScale
-						LimitY = e\room\y + 648.0 * RoomScale
-						LimitZ = 0.0
-						
-						For it.Items = Each Items
-							If it\Collider <> 0 And (Not it\Picked)
-								If IsEqual(EntityX(it\Collider), LimitX, 200.0) And IsEqual(EntityY(it\Collider), LimitY, 104.0)
-									e\SoundCHN = PlaySoundEx(snd_I\MachineSFX, Camera, e\room\Objects[1])
-									GiveAchievement("914")
-									e\room\RoomDoors[1]\SoundCHN = PlaySoundEx(LoadTempSound("SFX\SCP\914\DoorClose.ogg"), Camera, e\room\RoomDoors[1]\OBJ)
-									SetAnimTime(e\room\Objects[7], 1.0)
-									e\EventState = 1.0
-									Exit
-								EndIf
-							EndIf
-						Next
+						e\SoundCHN = PlaySoundEx(snd_I\MachineSFX, Camera, e\room\Objects[1])
+						GiveAchievement("914")
+						e\room\RoomDoors[1]\SoundCHN = PlaySoundEx(LoadTempSound("SFX\SCP\914\DoorClose.ogg"), Camera, e\room\RoomDoors[1]\OBJ)
+						SetAnimTime(e\room\Objects[7], 1.0)
+						e\EventState = 1.0
 					EndIf
 				EndIf
 			ElseIf GrabbedEntity = e\room\Objects[1]
@@ -2188,7 +2173,7 @@ Function UpdateEvent_Cont1_914%(e.Events)
 			Local BoxBoundY# = 300.0
 			Local BoxBoundZ# = 126.9
 			
-			e\EventState = e\EventState + fps\Factor[0]
+			e\EventState += fps\Factor[0]
 			CanSave = 0
 			If (Not n_I\Curr106\Contained)
 				If n_I\Curr106\State = 1.0 Then n_I\Curr106\State2 = n_I\Curr106\State2 - (fps\Factor[0] * (1.0 + SelectedDifficulty\AggressiveNPCs))
@@ -2198,6 +2183,7 @@ Function UpdateEvent_Cont1_914%(e.Events)
 				If e\room\RoomDoors[0]\Open Then e\room\RoomDoors[0]\SoundCHN = PlaySoundEx(LoadTempSound("SFX\SCP\914\DoorClose.ogg"), Camera, e\room\RoomDoors[0]\OBJ)
 				e\room\RoomDoors[0]\Open = False
 			EndIf
+			AnimateEx(e\room\Objects[7], AnimTime(e\room\Objects[7]), 1.0, 74.0, 0.3, e\EventState <> 0.0)
 			
 			TFormPoint(EntityX(me\Collider), EntityY(me\Collider), EntityZ(me\Collider), 0, e\room\OBJ)
 			
@@ -2288,8 +2274,6 @@ Function UpdateEvent_Cont1_914%(e.Events)
 			EndIf
 		EndIf
 		UpdateSoundOrigin(e\SoundCHN, Camera, e\room\Objects[1])
-		
-		If ChannelPlaying(e\SoundCHN) Then AnimateEx(e\room\Objects[7], AnimTime(e\room\Objects[7]), 1.0, 74.0, 0.3, e\EventState <> 0.0)
 	EndIf
 	If e\room\Dist < 12.0
 		If EntityPitch(e\room\RoomLevers[0]\OBJ) < 0.0
@@ -2318,7 +2302,11 @@ Function UpdateEvent_Room2_6_LCZ_Fan%(e.Events)
 	
 	If PlayerRoom = e\room
 		TurnEntity(e\room\Objects[0], e\EventState3 * fps\Factor[0], 0.0, 0.0)
-		If e\EventState3 > 0.01 Then e\SoundCHN = LoopSoundEx(snd_I\RoomAmbience[8], e\SoundCHN, Camera, e\room\Objects[0], 5.0, (e\EventState3 / 4.0))
+		If e\EventState3 > 0.01
+			e\SoundCHN = LoopSoundEx(snd_I\RoomAmbience[8], e\SoundCHN, Camera, e\room\Objects[0], 5.0, (e\EventState3 / 4.0))
+		Else
+			StopChannel(e\SoundCHN) : e\SoundCHN = 0
+		EndIf
 		e\EventState3 = CurveValue(e\EventState2 * 5.0, e\EventState3, 150.0)
 	EndIf
 	
@@ -2338,7 +2326,7 @@ Function UpdateEvent_Room2_6_LCZ_Fan%(e.Events)
 			EndIf
 			e\EventState = 70.0 * Rnd(15.0, 30.0)
 		Else
-			e\EventState = e\EventState - fps\Factor[0]
+			e\EventState -= fps\Factor[0]
 		EndIf
 	EndIf
 End Function
@@ -2373,7 +2361,7 @@ Function UpdateEvent_Room2_Closets%(e.Events)
 		UpdateSoundOrigin(e\room\NPC[0]\SoundCHN, Camera, e\room\NPC[0]\Collider, 8.0, 1.0, True)
 		UpdateSoundOrigin(e\room\NPC[1]\SoundCHN, Camera, e\room\NPC[1]\Collider, 8.0, 1.0, True)
 		
-		e\EventState = e\EventState + fps\Factor[0]
+		e\EventState += fps\Factor[0]
 		If e\EventState < 70.0 * 3.0
 			RotateEntity(e\room\NPC[1]\Collider, 0.0, CurveAngle(e\room\Angle + 90.0, EntityYaw(e\room\NPC[1]\Collider), 100.0), 0.0, True)
 			e\room\NPC[0]\State = 1.0
@@ -2484,7 +2472,7 @@ Function UpdateEvent_Room2_Elevator%(e.Events)
 					;[End Block]
 				Case 3.0
 					;[Block]
-					e\EventState2 = e\EventState2 + fps\Factor[0]
+					e\EventState2 += fps\Factor[0]
 					If PlayerInReachableRoom(True)
 						If e\EventState2 > 70.0 * 6.7 And e\EventState2 < 70.0 * 7.4
 							me\BigCameraShake = 7.4 - (e\EventState2 / 70.0)
@@ -2867,7 +2855,7 @@ Function UpdateEvent_Room2_Storage%(e.Events)
 			Next
 			e\EventState2 = 70.0 * 2.5
 		Else
-			e\EventState2 = e\EventState2 - fps\Factor[0]
+			e\EventState2 -= fps\Factor[0]
 		EndIf
 		
 		TFormPoint(EntityX(me\Collider), EntityY(me\Collider), EntityZ(me\Collider), 0, e\room\OBJ)
@@ -2901,12 +2889,12 @@ Function UpdateEvent_Room2_Storage%(e.Events)
 			If EntityHidden(e\room\Objects[2]) Then ShowEntity(e\room\Objects[2])
 			
 			; ~ Animate the SCP-970 poster atlas every 700 milliseconds
-			e\EventState3 = e\EventState3 + fps\Factor[0]
+			e\EventState3 += fps\Factor[0]
 			If e\EventState3 >= 49.0
 				e\EventState3 = e\EventState3 - 49.0
 				e\EventState4 = (e\EventState4 + 1.0) Mod 6
+				PositionTexture(e\room\Textures[0], (1 - (Int(e\EventState4) Mod 3)) * 0.3125, (1 - Floor(e\EventState4 / 3.0)) * 0.4423828125)
 			EndIf
-			PositionTexture(e\room\Textures[0], (1 - (Int(e\EventState4) Mod 3)) * 0.3125, (1 - Floor(e\EventState4 / 3.0)) * 0.4423828125)
 		EndIf
 		
 		Local src.Doors, dest.Doors
@@ -3051,7 +3039,7 @@ Function UpdateEvent_Room2_Storage%(e.Events)
 					;[End Block]
 				Case 25.0
 					;[Block]
-					e\room\NPC[0] = CreateNPC(NPCTypeD, e\room\x + Cos(e\room\Angle - 90.0) * 760.0 * RoomScale, e\room\y + 0.4, e\room\z + Sin(e\room\Angle - 90.0) * 760.0 * RoomScale)
+					e\room\NPC[0] = CreateNPC(NPCTypeD, e\room\x + Cos(e\room\Angle - 90.0) * 760.0 * RoomScale, e\room\y + 0.25, e\room\z + Sin(e\room\Angle - 90.0) * 760.0 * RoomScale)
 					e\room\NPC[0]\State3 = -1.0
 					NPCIsDead(e\room\NPC[0], NPC_IS_DEAD_PRE)
 					RotateEntity(e\room\NPC[0]\Collider, 0.0, e\room\Angle - 200.0, 0.0, True)
@@ -3197,7 +3185,7 @@ Function UpdateEvent_Room2_Test_LCZ_173%(e.Events)
 			Else
 				If EntityHidden(e\room\Objects[2]) Then ShowEntity(e\room\Objects[2])
 				; ~ Start a timer for SCP-173 breaking through the window
-				e\EventState = e\EventState + fps\Factor[0]
+				e\EventState += fps\Factor[0]
 				
 				; ~ If close, allow SCP-173 to break glass now
 				If EntityDistanceSquared(me\Collider, e\room\Objects[1]) < 0.64 Then e\EventState = Max(e\EventState, 70.0 * 12.0)
@@ -3280,24 +3268,6 @@ Function UpdateEvent_Cont2_012%(e.Events)
 						
 						Local Dist# = DistanceSquared(EntityX(me\Collider), EntityX(e\room\Objects[0], True), EntityZ(me\Collider), EntityZ(e\room\Objects[0], True))
 						
-						If e\EventState4 = 1.0
-							RotateEntity(e\room\Objects[3], CurveAngle(0.0, EntityPitch(e\room\Objects[3]), 20.0), EntityYaw(e\room\Objects[3]), 0.0)
-							If (Not UpdateLever(e\room\RoomLevers[0]\OBJ, NotProtected))
-								For s.Screens = Each Screens
-									If s\room = e\room
-										DeleteSingleTextureEntryFromCache(s\Texture) : s\Texture = 0
-										s\ImgPath = "GFX\Map\Screens\chatscreen_012_play.png"
-										SetScreenTexture(s)
-										Exit
-									EndIf
-								Next
-								e\EventState4 = 2.0
-								GiveAchievement("012")
-							EndIf
-							If NotProtected
-								If InteractObject(e\room\RoomLevers[0]\OBJ, 0.8) Then CreateMsg(GetLocalString("msg", "012.obsessed"))
-							EndIf
-						EndIf
 						If e\EventState4 = 0.0
 							If InteractObject(e\room\Objects[4], 1.2, 1)
 								If NotProtected
@@ -3319,6 +3289,23 @@ Function UpdateEvent_Cont2_012%(e.Events)
 								Else
 									CreateMsg(GetLocalString("msg", "lever.locked"))
 								EndIf
+							EndIf
+						Else
+							RotateEntity(e\room\Objects[3], CurveAngle(0.0, EntityPitch(e\room\Objects[3]), 20.0), EntityYaw(e\room\Objects[3]), 0.0)
+							If (Not UpdateLever(e\room\RoomLevers[0]\OBJ, NotProtected))
+								For s.Screens = Each Screens
+									If s\room = e\room
+										DeleteSingleTextureEntryFromCache(s\Texture) : s\Texture = 0
+										s\ImgPath = "GFX\Map\Screens\chatscreen_012_play.png"
+										SetScreenTexture(s)
+										Exit
+									EndIf
+								Next
+								e\EventState4 = 2.0
+								GiveAchievement("012")
+							EndIf
+							If NotProtected
+								If InteractObject(e\room\RoomLevers[0]\OBJ, 0.8) Then CreateMsg(GetLocalString("msg", "012.obsessed"))
 							EndIf
 						EndIf
 						If NotProtected
@@ -3580,7 +3567,7 @@ Function UpdateEvent_Cont2_1123%(e.Events)
 				;[End Block]
 			Case 2.0
 				;[Block]
-				e\EventState2 = e\EventState2 + fps\Factor[0]
+				e\EventState2 += fps\Factor[0]
 				
 				If ClosestItem = skull_event_leaflet And mo\MouseHit1
 					PickItem(skull_event_leaflet)
@@ -3679,7 +3666,7 @@ Function UpdateEvent_Cont2_1123%(e.Events)
 				;[End Block]
 			Case 5.0
 				;[Block]
-				e\EventState2 = e\EventState2 + fps\Factor[0]
+				e\EventState2 += fps\Factor[0]
 				If e\EventState2 > 500.0
 					For i = 4 To 5
 						e\room\RoomDoors[i]\Open = False
@@ -4461,7 +4448,7 @@ Function UpdateEvent_Cont1_035%(e.Events)
 						e\EventState4 = 70.0 * 61.0
 					EndIf
 				Else
-					If Visible Then e\EventState4 = e\EventState4 + fps\Factor[0]
+					If Visible Then e\EventState4 += fps\Factor[0]
 					If e\EventState4 > 70.0 * 4.0 And e\EventState4 - fps\Factor[0] <= 70.0 * 4.0
 						If Visible
 							LoadNPCSound(e\room\NPC[0], "SFX\SCP\035\Help0.ogg")
@@ -4788,7 +4775,7 @@ Function UpdateEvent_Cont1_079%(e.Events)
 							e\EventState2 = 1.0
 						EndIf
 					ElseIf e\EventState >= 2.0
-						e\EventState = e\EventState + fps\Factor[0]
+						e\EventState += fps\Factor[0]
 						If e\EventState > 5000.0
 							If EntityDistanceSquared(e\room\Objects[0], me\Collider) < 6.25
 								If e\SoundCHN <> 0 Then StopStream_Strict(e\SoundCHN) : e\SoundCHN = 0 : e\SoundCHN_IsStream = False
@@ -5456,7 +5443,7 @@ Function UpdateEvent_Room2_5_HCZ_106%(e.Events)
 			e\EventState = 2.0
 		Else
 			If e\EventState2 = 1.0 Then ShouldPlay = 10
-			e\EventState = e\EventState + fps\Factor[0]
+			e\EventState += fps\Factor[0]
 			If e\EventState <= 180.0
 				n_I\Curr106\Idle = 1
 				PositionEntity(n_I\Curr106\Collider, EntityX(e\room\OBJ, True), EntityY(me\Collider) + 1.0 - Min(Sin(e\EventState) * 1.5, 1.1), EntityZ(e\room\OBJ, True), True)
@@ -5545,7 +5532,7 @@ Function UpdateEvent_Room2_7_HCZ_173%(e.Events)
 	EndIf
 	
 	If e\EventState > 0.0 And e\EventState < 200.0
-		e\EventState = e\EventState + fps\Factor[0]
+		e\EventState += fps\Factor[0]
 		
 		If e\EventState > 30.0 And e\EventState - fps\Factor[0] <= 30.0
 			PlaySound_Strict(LoadTempSound("SFX\Ambient\General\Ambient2.ogg"))
@@ -6076,8 +6063,15 @@ Function UpdateEvent_Room2_Servers_HCZ%(e.Events)
 			e\EventState3 = Max(0.0, e\EventState3 - fps\Factor[0] / 420.0)
 		EndIf
 		
-		If e\EventState2 > 0.0 Then e\SoundCHN = LoopSoundEx(snd_I\RoomAmbience[7], e\SoundCHN, Camera, e\room\RoomLevers[2]\BaseOBJ, 5.0, e\EventState2 * 0.8)
-		If e\EventState3 > 0.0 Then e\SoundCHN2 = LoopSoundEx(e\Sound2, e\SoundCHN2, Camera, e\room\RoomLevers[1]\BaseOBJ, 6.0, e\EventState3)
+		If e\EventState2 > 0.0
+			e\SoundCHN = LoopSoundEx(snd_I\RoomAmbience[7], e\SoundCHN, Camera, e\room\RoomLevers[2]\BaseOBJ, 5.0, e\EventState2 * 0.8)
+		Else
+			StopChannel(e\SoundCHN) : e\SoundCHN = 0
+		EndIf
+		If e\EventState3 > 0.0
+			e\SoundCHN2 = LoopSoundEx(e\Sound2, e\SoundCHN2, Camera, e\room\RoomLevers[1]\BaseOBJ, 6.0, e\EventState3)
+		Else
+			StopChannel(e\SoundCHN2) : e\SoundCHN2 = 0
 		
 		If y And x And z
 			For i = 0 To 1
@@ -6143,7 +6137,7 @@ Function UpdateEvent_Room2_Test_HCZ%(e.Events)
 			e\EventState = 1.0
 		EndIf
 	ElseIf e\EventState = 1.0
-		e\EventState2 = e\EventState2 + fps\Factor[0]
+		e\EventState2 += fps\Factor[0]
 		If e\EventState2 > 70.0 * 10.5 Lor e\room\RoomDoors[0]\Open
 			RemoveNPC(e\room\NPC[0])
 			e\EventState = 2.0
@@ -6336,7 +6330,7 @@ Function UpdateEvent_Cont2_049%(e.Events)
 					UpdateButton(e\room\Objects[5])
 					
 					If e\EventState2 > 0.0
-						e\EventState2 = e\EventState2 + fps\Factor[0]
+						e\EventState2 += fps\Factor[0]
 						EntityTexture(e\room\Objects[5], d_I\ButtonTextureID[BUTTON_YELLOW_TEXTURE])
 						If e\EventState2 > 350.0
 							If e\room\RoomEmitters[0] <> Null Then FreeEmitter(e\room\RoomEmitters[0])
@@ -6424,7 +6418,7 @@ Function UpdateEvent_Cont2_049%(e.Events)
 						If me\FallTimer < -230.0
 							me\BlinkTimer = -10.0 : me\FallTimer = -231.0
 							
-							e\EventState3 = e\EventState3 - fps\Factor[0]
+							e\EventState3 -= fps\Factor[0]
 							
 							If e\EventState3 <= (-70.0) * 4.0
 								HideEntity(me\Head)
@@ -6610,7 +6604,7 @@ Function UpdateEvent_Cont2_409%(e.Events)
 								e\EventState3 = 70.0 * 5.001
 							EndIf
 						Else
-							e\EventState3 = e\EventState3 + fps\Factor[0]
+							e\EventState3 += fps\Factor[0]
 							If e\EventState3 > 70.0 * 7.0 And e\EventState3 - fps\Factor[0] =< 70.0 * 7.0
 								PlaySound_Strict(LoadTempSound("SFX\Interact\NVGOff.ogg"))
 								If I_409\Timer = 0.0
@@ -6762,7 +6756,7 @@ Function UpdateEvent_Room3_HCZ_Duck%(e.Events)
 			EntityParent(e\room\Objects[0], e\room\OBJ)
 		Else
 			If (Not EntityInView(e\room\Objects[0], Camera))
-				e\EventState = e\EventState + fps\Factor[0]
+				e\EventState += fps\Factor[0]
 				If Rand(200) = 1 And e\EventState > 300.0
 					e\SoundCHN = PlaySoundEx(LoadTempSound("SFX\SCP\Joke\Saxophone.ogg"), Camera, e\room\Objects[0], 6.0)
 					e\EventState = 0.0
@@ -7053,7 +7047,7 @@ Function UpdateEvent_Room1_EZ_Guard%(e.Events)
 				e\EventState = 2.0
 			EndIf
 		Else
-			e\EventState = e\EventState + fps\Factor[0]
+			e\EventState += fps\Factor[0]
 			If e\EventState > 70.0 * 3.6 And e\room\RoomDoors[0]\Open Then OpenCloseDoor(e\room\RoomDoors[0])
 			If e\room\RoomDoors[0]\OpenState = 0.0
 				FreeEntity(e\room\RoomDoors[0]\OBJ2) : e\room\RoomDoors[0]\OBJ2 = 0
@@ -7117,7 +7111,7 @@ Function UpdateEndingA3%(e.Events)
 	me\FallTimer = 0.0
 	StopMouseMovement()
 	
-	e\EventState4 = e\EventState4 + fps\Factor[0]
+	e\EventState4 += fps\Factor[0]
 	If EndingA3AutoRun
 		RotateEntity(me\Collider, 0.0, CurveAngle(EndingA3RunYaw, EntityYaw(me\Collider), 10.0), 0.0)
 		MoveEntity(me\Collider, 0.0, 0.0, 0.045 * fps\Factor[0])
@@ -7175,16 +7169,7 @@ End Function
 
 Function UpdateEvent_Gate_A_Entrance%(e.Events)
 	If PlayerRoom = e\room
-		Local r.Rooms
-		Local RoomExists% = False
-		
-		For r.Rooms = Each Rooms
-			If r\RoomTemplate\RoomID = r_room2c_ec
-				RoomExists = True
-				Exit
-			EndIf
-		Next
-		If (Not RoomExists) Then e\EventState3 = 1.0
+		If (Not ElectricalCenterExists) Then e\EventState3 = 1.0
 		
 		If RemoteDoorOn And e\EventState3 = 0.0
 			e\room\RoomDoors[0]\Locked = 2
@@ -7336,7 +7321,7 @@ Function UpdateEvent_Gate_A%(e.Events)
 			UpdateSky(Sky)
 			UpdateSnow()
 			
-			e\EventState = e\EventState + fps\Factor[0]
+			e\EventState += fps\Factor[0]
 			
 			TargetX = EntityX(e\room\Objects[1], True)
 			TargetY = e\room\y + 11
@@ -7409,7 +7394,7 @@ Function UpdateEvent_Gate_A%(e.Events)
 										e\SoundCHN2 = PlaySound_Strict(LoadTempSound("SFX\Ending\GateA\HIDTurret.ogg"))
 										e\EventState2 = 1.0
 									ElseIf e\EventState2 > 0.0
-										e\EventState2 = e\EventState2 + fps\Factor[0]
+										e\EventState2 += fps\Factor[0]
 										If e\EventState2 >= 70.0 * 7.5
 											If e\EventState2 - fps\Factor[0] < 70.0 * 7.5
 												emit.Emitter = SetEmitter(Null, EntityX(n_I\Curr106\OBJ, True), EntityY(n_I\Curr106\OBJ, True) + 0.4, EntityZ(n_I\Curr106\OBJ, True), 46)
@@ -7600,7 +7585,7 @@ Function UpdateEvent_Gate_A%(e.Events)
 						EndIf
 					EndIf
 				Else
-					e\EventState3 = e\EventState3 + fps\Factor[0]
+					e\EventState3 += fps\Factor[0]
 					PointEntity(e\room\Objects[9], me\Collider)
 					RotateEntity(e\room\Objects[9], 0.0, EntityYaw(e\room\Objects[9]), 0.0)
 					
@@ -7667,16 +7652,7 @@ End Function
 
 Function UpdateEvent_Gate_B_Entrance%(e.Events)
 	If PlayerRoom = e\room
-		Local r.Rooms
-		Local RoomExists% = False
-		
-		For r.Rooms = Each Rooms
-			If r\RoomTemplate\RoomID = r_room2c_ec
-				RoomExists = True
-				Exit
-			EndIf
-		Next
-		If (Not RoomExists) Then e\EventState3 = 1.0
+		If (Not ElectricalCenterExists) Then e\EventState3 = 1.0
 		
 		If (Not RemoteDoorOn) Lor (RemoteDoorOn And e\EventState3 = 0.0)
 			e\room\RoomDoors[0]\Locked = 1
@@ -7825,7 +7801,7 @@ Function UpdateEvent_Gate_B%(e.Events)
 			Else
 				ShouldPlay = 6
 				
-				e\EventState = e\EventState + fps\Factor[0]
+				e\EventState += fps\Factor[0]
 				
 				If e\EventState < 70.0 * 40.0
 					TargetX = EntityX(e\room\Objects[4], True)
@@ -8621,7 +8597,7 @@ Function UpdateEvent_Dimension_106%(e.Events)
 				me\Injuries = me\Injuries + (fps\Factor[0] * 0.00005)
 			EndIf
 			
-			e\EventState = e\EventState + fps\Factor[0]
+			e\EventState += fps\Factor[0]
 			
 			SinValue = e\EventState / 14.0
 			ScaleEntity(e\room\OBJ, RoomScale, RoomScale * (1.0 + Sin(SinValue) * 0.2), RoomScale)
@@ -9591,7 +9567,7 @@ Function UpdateEvent_Dimension_1499%(e.Events)
 			Next
 			; ~ Player is inside the church
 			If e\EventState3 < 70.0 * 10.0
-				If IsEqual(EntityX(me\Collider, True), e\room\x - 56.0 * RoomScale, 2160.0 * RoomScale) And IsEqual(EntityZ(me\Collider, True), e\room\z + 2287.0 * RoomScale, 1408.0 * RoomScale) Then e\EventState3 = e\EventState3 + fps\Factor[0]
+				If IsEqual(EntityX(me\Collider, True), e\room\x - 56.0 * RoomScale, 2160.0 * RoomScale) And IsEqual(EntityZ(me\Collider, True), e\room\z + 2287.0 * RoomScale, 1408.0 * RoomScale) Then e\EventState3 += fps\Factor[0]
 			ElseIf e\EventState3 >= 70.0 * 10.0 And e\EventState3 < 70.0 * 20.0
 				For i = 0 To 1
 					e\room\NPC[i]\Reload = 1.0
@@ -9834,7 +9810,7 @@ Function UpdateEvent_106_Victim%(e.Events)
 		EndIf
 		
 		If e\EventState > 0.0
-			e\EventState = e\EventState + fps\Factor[0]
+			e\EventState += fps\Factor[0]
 			If e\EventState > 200.0
 				If e\room\NPC[0] = Null
 					e\room\NPC[0] = CreateNPC(NPCTypeD, e\room\x, e\room\y + 862.0 * RoomScale, e\room\z)
@@ -10008,7 +9984,7 @@ Function UpdateEvent_682_Roar%(e.Events)
 	If e\EventState = 0.0
 		If PlayerRoom = e\room Then e\EventState = 70.0 * Rnd(50.0, 100.0)
 	Else
-		e\EventState = e\EventState - fps\Factor[0]
+		e\EventState -= fps\Factor[0]
 		If PlayerInReachableRoom(True)
 			If e\EventState < 70.0 * 17.0
 				If e\EventState + fps\Factor[0] >= 70.0 * 17.0 Then e\SoundCHN = PlaySound_Strict(LoadTempSound("SFX\SCP\682\Roar.ogg"))
@@ -10100,8 +10076,16 @@ Function UpdateEvent_Brownout%(e.Events)
 				e\EventState = Max(0.0, e\EventState - fps\Factor[0] / 420.0)
 			EndIf
 			
-			If e\EventState > 0.0 Then e\SoundCHN = LoopSoundEx(e\Sound, e\SoundCHN, Camera, e\room\RoomLevers[0]\BaseOBJ, 3.0, e\EventState)
-			If e\EventState2 > 0.0 Then e\SoundCHN2 = LoopSoundEx(snd_I\RoomAmbience[7], e\SoundCHN2, Camera, e\room\RoomLevers[1]\BaseOBJ, 2.0, e\EventState2 * 0.8)
+			If e\EventState > 0.0
+				e\SoundCHN = LoopSoundEx(e\Sound, e\SoundCHN, Camera, e\room\RoomLevers[0]\BaseOBJ, 3.0, e\EventState)
+			Else
+				StopChannel(e\SoundCHN) : e\SoundCHN = 0
+			EndIf
+			If e\EventState2 > 0.0
+				e\SoundCHN2 = LoopSoundEx(snd_I\RoomAmbience[7], e\SoundCHN2, Camera, e\room\RoomLevers[1]\BaseOBJ, 2.0, e\EventState2 * 0.8)
+			Else
+				StopChannel(e\SoundCHN2) : e\SoundCHN2 = 0
+			EndIf
 		EndIf
 	EndIf
 End Function
@@ -10228,7 +10212,7 @@ Function UpdateEvent_Gateway%(e.Events)
 			EndIf
 		Else
 			If e\EventState < 70.0 * 9.0
-				e\EventState = e\EventState + fps\Factor[0]
+				e\EventState += fps\Factor[0]
 				For i = 0 To 1 + (2 * (e\room\RoomTemplate\RoomID = r_room4_gw))
 					If e\room\RoomDoors[i]\Locked = 0 Then e\room\RoomDoors[i]\Open = False
 				Next
@@ -10372,7 +10356,7 @@ Function UpdateEvent_Tesla%(e.Events)
 				ElseIf (Not EntityHidden(e\room\Objects[3]))
 					HideEntity(e\room\Objects[3])
 				EndIf
-				e\EventState2 = e\EventState2 + fps\Factor[0]
+				e\EventState2 += fps\Factor[0]
 				If e\EventState2 >= 35.0
 					StopChannel(e\SoundCHN2) : e\SoundCHN2 = 0
 					e\SoundCHN2 = PlaySoundEx(snd_I\TeslaShockSFX, Camera, e\room\Objects[0])
@@ -10385,7 +10369,7 @@ Function UpdateEvent_Tesla%(e.Events)
 				;[End Block]
 			Case 3.0 ; ~ Recharge state
 				;[Block]
-				e\EventState2 = e\EventState2 + fps\Factor[0]
+				e\EventState2 += fps\Factor[0]
 				If (Not EntityHidden(e\room\Objects[0])) Then HideEntity(e\room\Objects[0])
 				If (Not EntityHidden(e\room\Objects[3])) Then HideEntity(e\room\Objects[3])
 				If e\EventState2 >= 0.0 Then e\EventState = 0.0
@@ -10506,7 +10490,7 @@ Function UpdateEvent_Broken_Tesla%(e.Events)
 				ElseIf (Not EntityHidden(e\room\Objects[3]))
 					HideEntity(e\room\Objects[3])
 				EndIf
-				e\EventState2 = e\EventState2 + fps\Factor[0]
+				e\EventState2 += fps\Factor[0]
 				If e\EventState2 >= 35.0
 					StopChannel(e\SoundCHN2) : e\SoundCHN2 = 0
 					e\SoundCHN2 = PlaySoundEx(snd_I\TeslaShockSFX, Camera, e\room\Objects[0])
@@ -10519,7 +10503,7 @@ Function UpdateEvent_Broken_Tesla%(e.Events)
 				;[End Block]
 			Case 3.0 ; ~ Recharge state
 				;[Block]
-				e\EventState2 = e\EventState2 + fps\Factor[0]
+				e\EventState2 += fps\Factor[0]
 				If (Not EntityHidden(e\room\Objects[0])) Then HideEntity(e\room\Objects[0])
 				If (Not EntityHidden(e\room\Objects[3])) Then HideEntity(e\room\Objects[3])
 				If e\EventState2 >= 0.0 Then e\EventState = 0.0
@@ -10647,7 +10631,7 @@ Function UpdateEvent_Room3_Office%(e.Events)
 		EndIf
 		
 		If (Not InteractionStarted)
-			e\EventState = e\EventState + fps\Factor[0]
+			e\EventState += fps\Factor[0]
 			While e\EventState >= 14.0 ; ~ 200 milliseconds at 70 updates per second
 				e\EventState = e\EventState - 14.0
 				Select e\EventState3
@@ -10711,6 +10695,7 @@ Function UpdateEvent_Room3_Office%(e.Events)
 		PositionTexture(e\room\Textures[0], (1 - (Int(e\EventState2) Mod 6)) / 6.0, -Floor(e\EventState2 / 6.0) / 4.0)
 	EndIf
 End Function
+
 
 ;~IDEal Editor Parameters:
 ;~C#Blitz3D TSS

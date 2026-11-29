@@ -4162,6 +4162,9 @@ Function FillRoom%(r.Rooms)
 			
 			it.Items = CreateItem("Quarter", it_25ct, r\x + 1409.0 * RoomScale, r\y - 334.0 * RoomScale, r\z - 732.0 * RoomScale)
 			EntityParent(it\Collider, r\OBJ)
+			
+			; ~ I think this is a good place to set this paramter - Jabka
+			CafeteriaRoom = r
 			;[End Block]
 		Case r_room2_ic
 			;[Block]
@@ -4567,6 +4570,9 @@ Function FillRoom%(r.Rooms)
 			
 			it.Items = CreateItem("Note from Daniel", it_paper, r\x - 400.0 * RoomScale, r\y + 1040.0 * RoomScale, r\z + 115.0 * RoomScale)
 			EntityParent(it\Collider, r\OBJ)
+			
+			; ~ I think this is a good place to set this paramter - Jabka
+			ElectricalCenterExists = True
 			;[End Block]
 		Case r_room2c_research
 			;[Block]

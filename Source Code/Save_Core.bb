@@ -1988,8 +1988,8 @@ Function LoadGameQuick%(File$)
 	Temp = ReadInt(f)
 	For i = 1 To Temp
 		ReadInt(f)
-		Local VariantPath$ = ReadString(f)
 		
+		Local VariantPath$ = ReadString(f)
 		Local Angle% = ReadInt(f)
 		
 		x = ReadFloat(f)

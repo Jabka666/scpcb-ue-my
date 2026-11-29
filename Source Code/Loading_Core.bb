@@ -4402,6 +4402,9 @@ Function NullGame%(PlayButtonSFX% = True)
 	RoomTempID = 0
 	KEY2_SPAWNRATE = 0
 	
+	PlayerRoom = Null
+	CafeteriaRoom = Null
+	ElectricalCenterExists = False
 	For r.Rooms = Each Rooms
 		RemoveRoom(r)
 	Next
