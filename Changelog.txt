@@ -1,4 +1,4 @@
-{v2.3}
+{v2.3 DX11}
 
 [Global]
 - Added a new ending obtainable at Gates A and B by using SCP-268.

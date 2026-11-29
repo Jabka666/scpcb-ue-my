@@ -1,6 +1,6 @@
 ; ~ The main file of the game
 ;----------------------------------------------------------------------------------------------------------------------------------------------------
-; ~ SCP - Containment Breach Ultimate Edition Reborn v2.3 Beta
+; ~ SCP - Containment Breach Ultimate Edition Reborn v2.3 DX11
 ;----------------------------------------------------------------------------------------------------------------------------------------------------
 ; ~ This is a modification of the game "SCP - Containment Breach"
 ; ~ The mod is developed by the "Ultimate Edition Team" (https://www.moddb.com/company/ultimate-edition-team)
@@ -22,7 +22,7 @@ If FileSize("uemp.dll") = 0 Then InitErrorStr += "uemp.dll" + Chr(13) + Chr(10)
 
 If Len(InitErrorStr) > 0 Then RuntimeError("The following DLLs were not found in the game directory:" + Chr(13) + Chr(10) + Chr(13) + Chr(10) + InitErrorStr + ".")
 
-Const VersionNumber$ = "2.3 Beta!"
+Const VersionNumber$ = "2.3 DX11"
 
 EngineSetting("Graphics::DXLevel", 110)
 EngineSetting("Graphics::SplashScreen", "False")

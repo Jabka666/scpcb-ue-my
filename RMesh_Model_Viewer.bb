@@ -1,4 +1,4 @@
-; ~ RMESH Model Viewer for SCP - Containment Breach Ultimate Edition Reborn v2.1
+; ~ RMESH Model Viewer for SCP - Containment Breach Ultimate Edition Reborn v2.3 DX11
 ;----------------------------------------------------------------------------------------------------------------------------------------------------
 ; ~ Contact us: https://discord.gg/n7KdW4u
 ;----------------------------------------------------------------------------------------------------------------------------------------------------
