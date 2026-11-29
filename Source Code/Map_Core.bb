@@ -305,7 +305,7 @@ Type AlarmLamp
 	Field light.Lights
 End Type
 
-Function CreateAlarmLamp.AlarmLamp(room.Rooms, x#, y#, z#, Range#, R%, G%, B%, Pitch#, Yaw#, Roll#, MoveSpeed#, FOV# = 90.0, SpriteScale# = 1.0, CastShadows% = True)
+Function CreateAlarmLamp.AlarmLamp(room.Rooms, x#, y#, z#, Range#, R%, G%, B%, Pitch#, Yaw#, Roll#, MoveSpeed#, FOV# = 60.0, SpriteScale# = 1.0, CastShadows% = True)
 	Local al.AlarmLamp
 	
 	al.AlarmLamp = New AlarmLamp

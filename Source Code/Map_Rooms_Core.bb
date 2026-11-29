@@ -8,7 +8,7 @@ Function FillRoom%(r.Rooms)
 	Local d.Doors, d2.Doors, sc.SecurityCams, de.Decals, r2.Rooms, fr.Forest, emit.Emitter
 	Local it.Items, it2.Items, l.Lights, elev.Elevators
 	Local xTemp#, yTemp#, zTemp#
-	Local Tex%, Screen%, Scale#, Brush%
+	Local Tex%, Screen%, Scale#, Brush%, Intensity#
 	Local i%, k%, Temp%, Angle#
 	Local ItemName$, ItemID%
 	Local SinValue#, CosValue#
@@ -96,7 +96,8 @@ Function FillRoom%(r.Rooms)
 			Next
 			r\RoomDoors.Doors[0] = d
 			
-			CreateAlarmLamp(r, r\x, r\y + 609.0 * RoomScale, r\z + 630.0 * RoomScale, 900.0 * LightRangeScale, 255, 50, 50, 0.0, 90.0, 0.0, 5.0, 50.0, 0.8)
+			Intensity = 0.8
+			CreateAlarmLamp(r, r\x, r\y + 609.0 * RoomScale, r\z + 630.0 * RoomScale, 800.0 * LightRangeScale, 255 * Intensity, 50 * Intensity, 50 * Intensity, 0.0, 90.0, 0.0, 5.0, 50.0, 0.8)
 			;[End Block]
 		Case r_cont1_005
 			;[Block]
@@ -245,9 +246,10 @@ Function FillRoom%(r.Rooms)
 			
 			If S2IMapContains(UnlockedAchievements, "keter") Then CreateScreen(r, r\x + 423.0 * RoomScale, r\y + 258.0 * RoomScale, r\z - 285.0 * RoomScale, 0.0, 0.0, 0.0, 0.8923 * RoomScale, 0.6915 * RoomScale, RoomScale, "screen_keter.png")
 			If S2IMapContains(UnlockedAchievements, "apollyon") Then CreateScreen(r, r\x + 617.0 * RoomScale, r\y + 258.0 * RoomScale, r\z - 285.0 * RoomScale, 0.0, 0.0, 0.0, 0.8923 * RoomScale, 0.6915 * RoomScale, RoomScale, "screen_apollyon.png")
-
-			CreateAlarmLamp(r, r\x + 3320.0 * RoomScale, r\y + 1102.0 * RoomScale, r\z + 2861.0 * RoomScale, 900.0 * LightRangeScale, 255, 50, 50, 0.0, 90.0, 90.0, 5.0)
-			CreateAlarmLamp(r, r\x + 3320.0 * RoomScale, r\y + 1102.0 * RoomScale, r\z + 4398.0 * RoomScale, 900.0 * LightRangeScale, 255, 50, 50, 0.0, 90.0, 90.0, 5.0)
+			
+			Intensity = 0.65
+			CreateAlarmLamp(r, r\x + 3320.0 * RoomScale, r\y + 1102.0 * RoomScale, r\z + 2861.0 * RoomScale, 650.0 * LightRangeScale, 255 * Intensity, 50 * Intensity, 50 * Intensity, 0.0, 90.0, 90.0, 5.0)
+			CreateAlarmLamp(r, r\x + 3320.0 * RoomScale, r\y + 1102.0 * RoomScale, r\z + 4398.0 * RoomScale, 650.0 * LightRangeScale, 255 * Intensity, 50 * Intensity, 50 * Intensity, 0.0, 90.0, 90.0, 5.0)
 			
 			it.Items = CreateItem("Document SCP-173", it_paper, r\x + 173.0 * 4.85 * RoomScale, r\y + 173.0 * RoomScale, r\z + 173.0 * 14.33 * RoomScale)
 			EntityParent(it\Collider, r\OBJ)
@@ -538,8 +540,9 @@ Function FillRoom%(r.Rooms)
 			r\Objects[1] = CreatePivot()
 			PositionEntity(r\Objects[1], r\x - 1400.0 * RoomScale, r\y, r\z + 192.0 * RoomScale)
 			EntityParent(r\Objects[1], r\OBJ)
-
-			CreateAlarmLamp(r, r\x - 329.0 * RoomScale, r\y + 443.0 * RoomScale, r\z + 288.0 * RoomScale, 900.0 * LightRangeScale, 255, 50, 50, 0.0, 90.0, 90.0, 5.0)
+			
+			Intensity = 0.4
+			CreateAlarmLamp(r, r\x - 329.0 * RoomScale, r\y + 443.0 * RoomScale, r\z + 288.0 * RoomScale, 400.0 * LightRangeScale, 255 * Intensity, 50 * Intensity, 50 * Intensity, 0.0, 90.0, 90.0, 5.0)
 			
 			it.Items = CreateItem("Document SCP-205", it_paper, r\x - 357.0 * RoomScale, r\y + 70.0 * RoomScale, r\z + 150.0 * RoomScale)
 			EntityParent(it\Collider, r\OBJ)
@@ -2085,8 +2088,9 @@ Function FillRoom%(r.Rooms)
 			EntityPickMode(r\Objects[0], True)
 			EntityType(r\Objects[0], HIT_MAP)
 			EntityAlpha(r\Objects[0], 0.0)
-
-			CreateAlarmLamp(r, r\x - 240.0 * RoomScale, r\y + 506.0 * RoomScale, r\z - 171.0 * RoomScale, 900.0 * LightRangeScale, 255, 50, 50, 0.0, 90.0, 90.0, 5.0)
+			
+			Intensity = 0.4
+			CreateAlarmLamp(r, r\x - 240.0 * RoomScale, r\y + 506.0 * RoomScale, r\z - 171.0 * RoomScale, 400.0 * LightRangeScale, 255 * Intensity, 50 * Intensity, 50 * Intensity, 0.0, 90.0, 90.0, 5.0)
 			
 			it.Items = CreateItem("Document SCP-372", it_paper, r\x + 350.0 * RoomScale, r\y + 176.0 * RoomScale, r\z + 564.0 * RoomScale)
 			RotateEntity(it\Collider, 0.0, 0.0, 0.0)
@@ -2246,7 +2250,8 @@ Function FillRoom%(r.Rooms)
 			;[End Block]
 		Case r_room1_hcz
 			;[Block]
-			CreateAlarmLamp(r, r\x, r\y + 609.0 * RoomScale, r\z + 133.0 * RoomScale, 600.0 * LightRangeScale, 255, 50, 50, 0.0, 90.0, 0.0, 5.0, 50.0, 0.6)
+			Intensity = 0.5
+			CreateAlarmLamp(r, r\x, r\y + 609.0 * RoomScale, r\z + 133.0 * RoomScale, 500.0 * LightRangeScale, 255 * Intensity, 50 * Intensity, 50 * Intensity, 0.0, 90.0, 0.0, 5.0, 50.0, 0.6)
 			;[End Block]
 		Case r_cont1_035
 			;[Block]
@@ -2373,7 +2378,8 @@ Function FillRoom%(r.Rooms)
 			SetDeferredEntity(r\Objects[1], False, DEFERRED_FULLBRIGHT Or DEFERRED_TRANSPARENT)
 			HideEntity(r\Objects[1])
 			
-			CreateAlarmLamp(r, r\x, r\y - 4359.0 * RoomScale, r\z + 1096.0 * RoomScale, 800.0 * LightRangeScale, 255, 50, 50, 0.0, 90.0, 90.0, 5.0)
+			Intensity = 0.8
+			CreateAlarmLamp(r, r\x, r\y - 4359.0 * RoomScale, r\z + 1096.0 * RoomScale, 800.0 * LightRangeScale, 255 * Intensity, 50 * Intensity, 50 * Intensity, 0.0, 90.0, 90.0, 5.0)
 			
 			CreateTapeRecorder(r, r\x - 118.0 * RoomScale, r\y - 5191.0 * RoomScale, r\z + 286.0 * RoomScale, 0.0, 0.0, 0.0, 0.12, "SFX\Room\TapeRecorder\079.ogg", 10.0, 1.0, True)
 			
@@ -2458,9 +2464,8 @@ Function FillRoom%(r.Rooms)
 			RotateEntity(r\Objects[3], 0.0, 180.0, 0.0)
 			EntityParent(r\Objects[3], r\OBJ)
 			
-			CreateAlarmLamp(r, r\x + 681.0 * RoomScale, r\y - 6597.0 * RoomScale, r\z + 1033.0 * RoomScale, 900.0 * LightRangeScale, 255, 50, 50, 0.0, 90.0, 90.0, 5.0)
-			
-			CreateAlarmLamp(r, r\x + 599.0 * RoomScale, r\y - 6931 * RoomScale, r\z + 3133.0 * RoomScale, 800.0 * LightRangeScale, 255, 50, 50, 0.0, 90.0, 0.0, 5.0)
+			Intensity = 1.0
+			CreateAlarmLamp(r, r\x + 681.0 * RoomScale, r\y - 6597.0 * RoomScale, r\z + 1033.0 * RoomScale, 1000.0 * LightRangeScale, 255 * Intensity, 50 * Intensity, 50 * Intensity, 0.0, 90.0, 90.0, 5.0)
 			
 			it.Items = CreateItem("Dr. Allok's Note", it_paper, r\x - 87.0 * RoomScale, r\y - 7904.0 * RoomScale, r\z + 2535.0 * RoomScale)
 			EntityParent(it\Collider, r\OBJ)
@@ -2718,11 +2723,10 @@ Function FillRoom%(r.Rooms)
 			RotateEntity(r\Objects[5], 0.0, 0.0, 270.0)
 			EntityParent(r\Objects[5], r\OBJ)
 			
-			CreateAlarmLamp(r, r\x + 7216.0 * RoomScale, r\y - 12430.0 * RoomScale, r\z + 1715.0 * RoomScale, 800.0 * LightRangeScale, 255, 50, 50, 0.0, 90.0, 0.0, 3.0, 50.0, 0.5)
-			
-			CreateAlarmLamp(r, r\x + 9258.0 * RoomScale, r\y - 12410.0 * RoomScale, r\z + 1305.0 * RoomScale, 600.0 * LightRangeScale, 255, 50, 50, 0.0, 90.0, 0.0, 3.0, 50.0, 0.5)
-			
-			CreateAlarmLamp(r, r\x + 9258.0 * RoomScale, r\y - 12410.0 * RoomScale, r\z + 1191.0 * RoomScale, 600.0 * LightRangeScale, 255, 50, 50, 0.0, 90.0, 0.0, 3.0, 50.0, 0.5)
+			Intensity = 0.4
+			CreateAlarmLamp(r, r\x + 7216.0 * RoomScale, r\y - 12430.0 * RoomScale, r\z + 1715.0 * RoomScale, 400.0 * LightRangeScale, 255 * Intensity, 50 * Intensity, 50 * Intensity, 0.0, 90.0, 0.0, 3.0, 50.0, 0.5)
+			CreateAlarmLamp(r, r\x + 9258.0 * RoomScale, r\y - 12410.0 * RoomScale, r\z + 1305.0 * RoomScale, 400.0 * LightRangeScale, 255 * Intensity, 50 * Intensity, 50 * Intensity, 0.0, 90.0, 0.0, 3.0, 50.0, 0.5)
+			CreateAlarmLamp(r, r\x + 9258.0 * RoomScale, r\y - 12410.0 * RoomScale, r\z + 1191.0 * RoomScale, 400.0 * LightRangeScale, 255 * Intensity, 50 * Intensity, 50 * Intensity, 0.0, 90.0, 0.0, 3.0, 50.0, 0.5)
 			
 			r\RoomLevers[0] = CreateLever(r, r\x + 8144.0 * RoomScale, r\y - 12550.0 * RoomScale, r\z - 21.0 * RoomScale, 180.0)
 			
@@ -3255,8 +3259,9 @@ Function FillRoom%(r.Rooms)
 			
 			sc.SecurityCams = CreateSecurityCam(r, r\x - 1043.0 * RoomScale, r\y - 1856.0 * RoomScale, r\z + 3513.0 * RoomScale, 20.0)
 			sc\Angle = 100.0 : sc\Turn = 45.0
-
-			CreateAlarmLamp(r, r\x - 961.0 * RoomScale, r\y - 1923 * RoomScale, r\z + 3612.0 * RoomScale, 800.0 * LightRangeScale, 255, 50, 50, 0.0, 180.0, 0.0, 5.0)
+			
+			Intensity = 0.6
+			CreateAlarmLamp(r, r\x - 961.0 * RoomScale, r\y - 1923 * RoomScale, r\z + 3612.0 * RoomScale, 600.0 * LightRangeScale, 255 * Intensity, 50 * Intensity, 50 * Intensity, 0.0, 180.0, 0.0, 5.0)
 			
 			it.Items = CreateItem("Containment Technologies", it_paper, r\x - 1958.0 * RoomScale, r\y - 2122.0 * RoomScale, r\z - 400.0 * RoomScale)
 			EntityParent(it\Collider, r\OBJ)
@@ -3292,10 +3297,10 @@ Function FillRoom%(r.Rooms)
 			
 			de.Decals = CreateDecal(DECAL_CORROSIVE_1, r\x - 1244.0 * RoomScale, r\y - 608 * RoomScale + 0.005, r\z + 570.0 * RoomScale, 90.0, Rnd(360.0), 0.0, 0.5, 0.5, 1)
 			EntityParent(de\OBJ, r\OBJ)
-
-			CreateAlarmLamp(r, r\x - 384.0 * RoomScale, r\y - 37.0 * RoomScale, r\z + 959.0 * RoomScale, 900.0 * LightRangeScale, 255, 50, 50, 0.0, 90.0, 90.0, 5.0)
 			
-			CreateAlarmLamp(r, r\x - 1244.0 * RoomScale, r\y - 37.0 * RoomScale, r\z + 8.0 * RoomScale, 900.0 * LightRangeScale, 255, 50, 50, 0.0, 90.0, 90.0, 5.0)
+			Intensity = 0.5
+			CreateAlarmLamp(r, r\x - 384.0 * RoomScale, r\y - 37.0 * RoomScale, r\z + 959.0 * RoomScale, 500.0 * LightRangeScale, 255 * Intensity, 50 * Intensity, 50 * Intensity, 0.0, 90.0, 90.0, 5.0)
+			CreateAlarmLamp(r, r\x - 1244.0 * RoomScale, r\y - 37.0 * RoomScale, r\z + 8.0 * RoomScale, 500.0 * LightRangeScale, 255 * Intensity, 50 * Intensity, 50 * Intensity, 0.0, 90.0, 90.0, 5.0)
 			
 			it.Items = CreateItem("Data Report", it_paper, r\x - 1169.0 * RoomScale, r\y - 563.0 * RoomScale, r\z + 721.0 * RoomScale)
 			EntityParent(it\Collider, r\OBJ)
@@ -3413,7 +3418,8 @@ Function FillRoom%(r.Rooms)
 			RotateEntity(it\Collider, 0.0, -45.0, 0.0)
 			EntityParent(it\Collider, r\OBJ)
 			
-			CreateAlarmLamp(r, r\x, r\y + 667.0 * RoomScale, r\z - 161.0 * RoomScale, 800.0 * LightRangeScale, 255, 50, 50, 0.0, 90.0, 90.0, 5.0)
+			Intensity = 0.55
+			CreateAlarmLamp(r, r\x, r\y + 667.0 * RoomScale, r\z - 161.0 * RoomScale, 550.0 * LightRangeScale, 255 * Intensity, 50 * Intensity, 50 * Intensity, 0.0, 90.0, 90.0, 5.0)
 			
 			CreateCustomCenter(r, r\x, r\z - 832.0 * RoomScale)
 			;[End Block]
@@ -3439,8 +3445,9 @@ Function FillRoom%(r.Rooms)
 			
 			sc.SecurityCams = CreateSecurityCam(r, r\x - 350.0 * RoomScale, r\y + 450.0 * RoomScale, r\z + 330.0 * RoomScale, 30.0)
 			sc\Angle = -45.0 : sc\Turn = 0.0
-
-			CreateAlarmLamp(r, r\x - 1.0 * RoomScale, r\y + 443.0 * RoomScale, r\z - 101.0 * RoomScale, 900.0 * LightRangeScale, 255, 50, 50, 0.0, 90.0, 90.0, 5.0)
+			
+			Intensity = 0.3
+			CreateAlarmLamp(r, r\x - 1.0 * RoomScale, r\y + 443.0 * RoomScale, r\z - 101.0 * RoomScale, 300.0 * LightRangeScale, 255 * Intensity, 50 * Intensity, 50 * Intensity, 0.0, 90.0, 90.0, 5.0)
 			
 			it.Items = CreateItem("Night Vision Goggles", it_nvg, r\x - 284.0 * RoomScale, r\y + 0.5, r\z + 198.0 * RoomScale)
 			it\State = Rnd(0.0, 1000.0)
@@ -3589,7 +3596,8 @@ Function FillRoom%(r.Rooms)
 			EntityPickMode(r\Objects[2], True)
 			EntityAlpha(r\Objects[2], 0.0)
 			
-			CreateAlarmLamp(r, r\x, r\y + 989.0 * RoomScale, r\z, 1200.0 * LightRangeScale, 255, 50, 50, 0.0, 90.0, 90.0, 4.5)
+			Intensity = 1.0
+			CreateAlarmLamp(r, r\x, r\y + 989.0 * RoomScale, r\z, 1000.0 * LightRangeScale, 255 * Intensity, 50 * Intensity, 50 * Intensity, 0.0, 90.0, 90.0, 4.5)
 			
 			CreateCustomCenter(r, r\x, r\z - 820.0 * RoomScale)
 			;[End Block]
@@ -3700,7 +3708,8 @@ Function FillRoom%(r.Rooms)
 			elev\door2 = Null
 			r\RoomElevators[0] = elev
 			
-			CreateAlarmLamp(r, r\x, r\y + 1035.0 * RoomScale, r\z, 1200.0 * LightRangeScale, 255, 50, 50, 0.0, 90.0, 90.0, 4.5)
+			Intensity = 1.0
+			CreateAlarmLamp(r, r\x, r\y + 1035.0 * RoomScale, r\z, 1000.0 * LightRangeScale, 255 * Intensity, 50 * Intensity, 50 * Intensity, 0.0, 90.0, 90.0, 4.5)
 			
 			CreateCustomCenter(r, r\x, r\z - 820.0 * RoomScale)
 			;[End Block]
@@ -3906,7 +3915,8 @@ Function FillRoom%(r.Rooms)
 			Next
 			r\RoomDoors.Doors[0] = d
 			
-			CreateAlarmLamp(r, r\x, r\y + 609.0 * RoomScale, r\z + 1053.0 * RoomScale, 900.0 * LightRangeScale, 255, 50, 50, 0.0, 90.0, 0.0, 5.0, 50.0, 0.8)
+			Intensity = 0.8
+			CreateAlarmLamp(r, r\x, r\y + 609.0 * RoomScale, r\z + 1053.0 * RoomScale, 800.0 * LightRangeScale, 255 * Intensity, 50 * Intensity, 50 * Intensity, 0.0, 90.0, 0.0, 5.0, 50.0, 0.8)
 			;[End Block]
 		Case r_room1_lifts
 			;[Block]
@@ -5111,6 +5121,7 @@ Function FillRoom%(r.Rooms)
 	
 	CatchErrors("Uncaught: FillRoom(Room ID: " + r\RoomTemplate\RoomID + ")")
 End Function
+
 
 ;~IDEal Editor Parameters:
 ;~C#Blitz3D TSS
