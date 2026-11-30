@@ -952,7 +952,7 @@ Function LoadRMesh%(File$, rt.RoomTemplates, HasCollision% = True, VariantRoom.R
 						tp\R = PropR
 						tp\G = PropG
 						tp\B = PropB
-					ElseIf VariantProp <> Null
+					ElseIf VariantRoom <> Null
 						VariantProp.Props = CreateProp(VariantRoom, PropName, 0.0, 0.0, 0.0, PropPitch, PropYaw, PropRoll, PropScaleX, PropScaleY, PropScaleZ, PropHasCollision, PropFX, PropTexture, PropR, PropG, PropB)
 						PositionEntity(VariantProp\OBJ, PropX, PropY, PropZ)
 						RotateEntity(VariantProp\OBJ, PropPitch, PropYaw, PropRoll)
