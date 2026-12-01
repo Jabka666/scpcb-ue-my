@@ -57,6 +57,7 @@
 
 [Items]
 - New effect when using SCP-420-J.
+- The screen becomes blurry and takes on a green tint when wearing SCP-714.
 - Added more lore documents.
 
 - Significantly simplified obtaining Key Card Omni from a Level 5 Key Card.
