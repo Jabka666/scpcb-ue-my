@@ -157,16 +157,15 @@ Function RenderWorldEx%(Tween#)
 	
 	If (Not wi\IsNVGBlinking)
 		Local Tex%
-		Local x# = 0.0
-		Local y# = 0.0
-		Local Width# = opt\GraphicWidth
-		Local Height# = opt\GraphicHeight
-		Local Frame% = 0
+		Local x#, y#, Width#, Height#, Frame%
 		
 		For i = 0 To MaxOverlayIDAmount - 1
 			Local Overlay% = t\OverlayID[i]
 			
 			If Overlay <> 0 And (Not EntityHidden(Overlay))
+				x = 0.0 : y = 0.0
+				Width = opt\GraphicWidth : Height = opt\GraphicHeight
+				Frame = 0
 				Color(EntityColorR(Overlay), EntityColorG(Overlay), EntityColorB(Overlay), 255 * GetEntityAlpha(Overlay))
 				Select i
 					Case OVERLAY_SCP_420_J

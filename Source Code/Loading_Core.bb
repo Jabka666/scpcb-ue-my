@@ -2919,7 +2919,7 @@ End Function
 ; ~ Textures Constants
 ;[Block]
 Const MaxOverlayTextureIDAmount% = 6
-Const MaxOverlayIDAmount% = 14
+Const MaxOverlayIDAmount% = 15
 Const MaxIconIDAmount% = 15
 Const MaxImageIDAmount% = 6
 ;[End Block]
@@ -2948,6 +2948,7 @@ Const OVERLAY_SCP_009% = 10
 Const OVERLAY_BURN% = 11
 Const OVERLAY_BLOODY% = 12
 Const OVERLAY_SCP_420_J% = 13
+Const OVERLAY_SCP_714% = 14
 Const SCP_420_J_TRIP_EDGE_CROP# = 0.02
 ;[End Block]
 
@@ -2994,6 +2995,7 @@ Type Player
 	Field SelectedEnding%, EndingScreen%, EndingTimer#
 	Field CreditsScreen%, CreditsTimer#
 	Field BlurVolume#, BlurTimer#
+	Field SCP714EffectFade#
 	Field LightBlink#, LightFlash#
 	Field CurrCameraZoom#
 	Field RefinedItems%
@@ -3563,6 +3565,18 @@ Function LoadEntities%()
 	MoveEntity(t\OverlayID[OVERLAY_HELMET], 0.0, 0.0, 1.0)
 	DeleteSingleTextureEntryFromCache(Tex) : Tex = 0
 	HideEntity(t\OverlayID[OVERLAY_HELMET])
+	
+	Tex = LoadTexture_Strict("GFX\Overlays\scp_714_overlay.png", 1 + 2)
+	t\OverlayID[OVERLAY_SCP_714] = CreateSprite(ArkBlurCam)
+	ScaleSprite(t\OverlayID[OVERLAY_SCP_714], 1.001, OverlayScale)
+	EntityTexture(t\OverlayID[OVERLAY_SCP_714], Tex)
+	EntityBlend(t\OverlayID[OVERLAY_SCP_714], 1)
+	EntityOrder(t\OverlayID[OVERLAY_SCP_714], -1004)
+	EntityAlpha(t\OverlayID[OVERLAY_SCP_714], 0.0)
+	MoveEntity(t\OverlayID[OVERLAY_SCP_714], 0.0, 0.0, 1.0)
+	DeleteSingleTextureEntryFromCache(Tex) : Tex = 0
+	HideEntity(t\OverlayID[OVERLAY_SCP_714])
+	me\SCP714EffectFade = 0.0
 	
 	Tex = LoadTexture_Strict("GFX\Overlays\fog_gas_mask_overlay.png")
 	t\OverlayID[OVERLAY_GAS_MASK_FOG] = CreateSprite(ArkBlurCam)

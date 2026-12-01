@@ -490,6 +490,18 @@ Function UpdateGame%()
 				me\BlurTimer = Max(me\BlurTimer - fps\Factor[0], 0.0)
 			EndIf
 			
+			If I_714\Using > 0
+				me\SCP714EffectFade = Min(me\SCP714EffectFade + 0.045 * fps\Factor[0], 1.0)
+			Else
+				me\SCP714EffectFade = Max(me\SCP714EffectFade - 0.045 * fps\Factor[0], 0.0)
+			EndIf
+			EntityAlpha(t\OverlayID[OVERLAY_SCP_714], me\SCP714EffectFade)
+			If me\SCP714EffectFade > 0.0
+				ShowEntity(t\OverlayID[OVERLAY_SCP_714])
+			Else
+				HideEntity(t\OverlayID[OVERLAY_SCP_714])
+			EndIf
+			
 			Local DarkAlpha# = 0.0
 			
 			If me\Sanity < 0.0
@@ -787,7 +799,7 @@ Function RenderGame%()
 	
 	RenderWorldEx(RenderTween)
 	
-	RenderDreamFilter(me\BlurVolume)
+	RenderDreamFilter(Max(me\BlurVolume, 0.45 * me\SCP714EffectFade))
 	
 	If (Not wi\IsNVGBlinking) Then RenderNVG()
 	
