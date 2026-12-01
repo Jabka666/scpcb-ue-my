@@ -5,7 +5,6 @@ Type Events
 	Field SoundCHN%, SoundCHN2%
 	Field Sound%, Sound2%
 	Field BlindsCHN%
-	Field AnnouncementCHN%
 	Field SoundCHN_IsStream%, SoundCHN2_IsStream%
 	Field EventStr$
 	Field Img%, Img2%
@@ -1097,8 +1096,9 @@ Function RemoveEvent%(e.Events)
 	Else
 		StopChannel(e\SoundCHN2)
 	EndIf
+	StopChannel(e\BlindsCHN) : e\BlindsCHN = 0
+	
 	e\SoundCHN2 = 0
-	StopChannel(e\AnnouncementCHN) : e\AnnouncementCHN = 0
 	If e\Sound <> 0 Then FreeSound_Strict(e\Sound) : e\Sound = 0
 	If e\Sound2 <> 0 Then FreeSound_Strict(e\Sound2) : e\Sound2 = 0
 	

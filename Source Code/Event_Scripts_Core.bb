@@ -3915,15 +3915,12 @@ Function UpdateEvent_Cont2C_066_1162_ARC%(e.Events)
 	EndIf
 	
 	If PlayerRoom = e\room
-		e\EventState = 0.0
-		
 		Local it.Items, itt.ItemTemplates, de.Decals
 		Local Pick1162ARC% = True
-		Local pp% = CreatePivot(e\room\OBJ)
+		Local pp% = 0
 		Local i%, Pvt%
 		
-		PositionEntity(pp, 976.0, 128.0, -640.0)
-		
+		e\EventState = 0.0
 		For it.Items = Each Items
 			If (Not it\Picked)
 				If EntityDistanceSquared(it\Collider, e\room\Objects[0]) < 0.5625 Then Pick1162ARC = False
@@ -4039,7 +4036,10 @@ Function UpdateEvent_Cont2C_066_1162_ARC%(e.Events)
 					RemoveWearableItems(Inventory(e\EventState2))
 					RemoveItem(Inventory(e\EventState2))
 					
+					pp = CreatePivot(e\room\OBJ)
+					PositionEntity(pp, 976.0, 128.0, -640.0)
 					it.Items = CreateItem(itt\Name, itt\ID, EntityX(pp, True), EntityY(pp, True), EntityZ(pp, True))
+					FreeEntity(pp) : pp = 0
 					
 					PlaySound_Strict(LoadTempSound("SFX\SCP\1162_ARC\Exchange" + Rand(0, 4) + ".ogg"))
 					e\EventState3 = 0.0
@@ -4058,7 +4058,10 @@ Function UpdateEvent_Cont2C_066_1162_ARC%(e.Events)
 			de\AlphaChange = -0.0002
 			For itt.ItemTemplates = Each ItemTemplates
 				If Rand(6) = 1 And IsItemGoodFor1162ARC(itt)
+					pp = CreatePivot(e\room\OBJ)
+					PositionEntity(pp, 976.0, 128.0, -640.0)
 					it.Items = CreateItem(itt\Name, itt\ID, EntityX(pp, True), EntityY(pp, True), EntityZ(pp, True))
+					FreeEntity(pp) : pp = 0
 					
 					GiveAchievement("1162arc")
 					mo\MouseHit1 = False
@@ -4097,7 +4100,10 @@ Function UpdateEvent_Cont2C_066_1162_ARC%(e.Events)
 				EndIf
 				e\EventState2 = 0.0
 			EndIf
+			mo\MouseHit1 = False
 			
+			pp = CreatePivot(e\room\OBJ)
+			PositionEntity(pp, 976.0, 128.0, -640.0)
 			Select e\EventState
 				Case 1.0
 					;[Block]
@@ -4120,12 +4126,12 @@ Function UpdateEvent_Cont2C_066_1162_ARC%(e.Events)
 					it.Items = CreateItem("Old Badge", it_badge2, EntityX(pp, True), EntityY(pp, True), EntityZ(pp, True))
 					;[End Block]
 			End Select
+			FreeEntity(pp) : pp = 0
 			
 			GiveAchievement("1162arc")
-			mo\MouseHit1 = False
+			
 			e\EventState3 = 0.0
 		EndIf
-		FreeEntity(pp) : pp = 0
 	EndIf
 End Function
 
@@ -4221,23 +4227,33 @@ Function UpdateEvent_Room3_Storage%(e.Events)
 					e\EventState = 1.0
 				EndIf
 				
-				If (Not e\room\RoomDoors[0]\Open)
-					For i = 0 To 1
-						If UpdateLever(e\room\RoomLevers[i]\OBJ)
-							e\room\RoomDoors[0]\Open = True
-							LoadEventSound(e, "SFX\Door\Door2OpenDistanced.ogg", 1)
-							e\SoundCHN2 = PlaySoundEx(e\Sound2, Camera, e\room\RoomDoors[0]\OBJ, 400.0)
-							Exit
+				Select e\EventState2
+					Case 0.0
+						;[Block]
+						If (Not e\room\RoomDoors[0]\Open)
+							For i = 0 To 1
+								If UpdateLever(e\room\RoomLevers[i]\OBJ)
+									e\room\RoomDoors[0]\Open = True
+									e\SoundCHN2 = PlaySoundEx(LoadTempSound("SFX\Door\Door2OpenDistanced.ogg"), Camera, e\room\RoomDoors[0]\OBJ, 400.0)
+									
+									e\EventState2 = 1.0
+									Exit
+								EndIf
+							Next
 						EndIf
-					Next
-				Else
-					For i = 0 To 1
-						UpdateLever(e\room\RoomLevers[i]\OBJ, True)
-						If EntityPitch(e\room\RoomLevers[i]\OBJ, True) >= 0.0 Then RotateEntity(e\room\RoomLevers[i]\OBJ, -80.0, EntityYaw(e\room\RoomLevers[i]\OBJ), 0.0)
-					Next
-				EndIf
-				
-				UpdateSoundOrigin(e\SoundCHN2, Camera, e\room\RoomDoors[0]\OBJ, 400.0)
+						;[End Block]
+					Case 1.0
+						;[Block]
+						For i = 0 To 1
+							RotateEntity(e\room\RoomLevers[i]\OBJ, CurveAngle(-80.0, EntityPitch(e\room\RoomLevers[i]\OBJ), 10.0), EntityYaw(e\room\RoomLevers[i]\OBJ), 0.0)
+							If EntityPitch(e\room\RoomLevers[i]\OBJ) < -79.0
+								PlaySoundEx(snd_I\LeverSFX, Camera, e\room\RoomLevers[0]\OBJ, 2.0)
+								e\EventState2 = 2.0
+								Exit
+							EndIf
+						Next
+						;[End Block]
+				End Select
 				
 				PlayerFallingPickDistance = 0.0
 				
@@ -4283,6 +4299,8 @@ Function UpdateEvent_Room4_LCZ_Fan%(e.Events)
 	If e\room\Dist < 12.0
 		TurnEntity(e\room\Objects[0], 1.5 * fps\Factor[0], 0.0, 0.0)
 		e\SoundCHN = LoopSoundEx(snd_I\RoomAmbience[2], e\SoundCHN, Camera, e\room\Objects[0], 5.0, 1.0)
+	Else
+		StopChannel(e\SoundCHN) : e\SoundCHN = 0
 	EndIf
 End Function
 
@@ -5752,7 +5770,7 @@ Function UpdateEvent_Room2_Nuke%(e.Events)
 			
 			PrevAlphaState = e\EventState
 			PrevOmegaState = e\EventState2
-			LeversLocked = ChannelPlaying(e\AnnouncementCHN)
+			LeversLocked = ChannelPlaying(e\SoundCHN)
 			
 			AlphaState = UpdateLever(e\room\RoomLevers[0]\OBJ, LeversLocked)
 			OmegaState = UpdateLever(e\room\RoomLevers[1]\OBJ, LeversLocked)
@@ -5762,15 +5780,15 @@ Function UpdateEvent_Room2_Nuke%(e.Events)
 			If (Not LeversLocked)
 				If AlphaState <> PrevAlphaState
 					If AlphaState
-						e\AnnouncementCHN = PlaySound_Strict(LoadTempSound("SFX\Alarm\AlphaEnabled.ogg"), True)
+						e\SoundCHN = PlaySound_Strict(LoadTempSound("SFX\Alarm\AlphaEnabled.ogg"), True)
 					Else
-						e\AnnouncementCHN = PlaySound_Strict(LoadTempSound("SFX\Alarm\AlphaDisabled.ogg"), True)
+						e\SoundCHN = PlaySound_Strict(LoadTempSound("SFX\Alarm\AlphaDisabled.ogg"), True)
 					EndIf
 				ElseIf OmegaState <> PrevOmegaState
 					If OmegaState
-						e\AnnouncementCHN = PlaySound_Strict(LoadTempSound("SFX\Alarm\OmegaEnabled.ogg"), True)
+						e\SoundCHN = PlaySound_Strict(LoadTempSound("SFX\Alarm\OmegaEnabled.ogg"), True)
 					Else
-						e\AnnouncementCHN = PlaySound_Strict(LoadTempSound("SFX\Alarm\OmegaDisabled.ogg"), True)
+						e\SoundCHN = PlaySound_Strict(LoadTempSound("SFX\Alarm\OmegaDisabled.ogg"), True)
 					EndIf
 				EndIf
 			EndIf
