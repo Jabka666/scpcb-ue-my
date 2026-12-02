@@ -980,6 +980,11 @@ Function UpdateNPCs%()
 	Local PlayerZ# = EntityZ(me\Collider)
 	
 	For n.NPCs = Each NPCs
+		If n\IsDead = NPC_IS_DEAD_DONE And n\GravityUpdateTimer <= 0.0 And n\IceTimer <= 0.0
+			If n\NPCType = NPCTypeGuard And n\OBJ3 <> 0 Then UpdateNPCIsDeadParameter(n)
+			Continue
+		EndIf
+		
 		Local NPCPosX#, NPCPosZ#
 		Local NPCPosY# = EntityY(n\Collider)
 		
