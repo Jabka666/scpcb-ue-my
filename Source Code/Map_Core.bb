@@ -429,14 +429,12 @@ Type LightPool
 End Type
 
 Function UpdateLightVolume%()
-	Local l.Lights
-	
 	If SecondaryLightOn > 0.01
 		If opttimer\LightsTimer < 8.0
 			opttimer\LightsTimer = opttimer\LightsTimer + fps\Factor[0]
 		Else
 			Local HideDist# = fog\HideDistance * fog\HideDistance
-			Local lp.LightPool
+			Local l.Lights, lp.LightPool
 			
 			Delete Each LightPool
 			For l.Lights = Each Lights
@@ -469,45 +467,50 @@ Function UpdateLights%()
 	
 	LightRenderDistance = PowTwo(Max(GetCameraRangeFar(Camera) * 0.606, 7.0))
 	
+	If SecondaryLightOn <= 0.1
+		For lp.LightPool = Each LightPool
+			l = lp\l
+			If (Not EntityHidden(l\OBJ)) Then HideEntity(l\OBJ)
+		Next
+		Return
+	EndIf
+	
 	For lp.LightPool = Each LightPool
 		l = lp\l
-		If SecondaryLightOn > 0.1 And l\Visible
-			Local LightOBJHidden%
+		
+		Local LightOBJHidden%
+		
+		If l\LType <> DEFERRED_LIGHT_DIRECTIONAL 
+			Local Dist# = EntityDistanceSquared(Camera, l\OBJ)
+			Local MaxDist# = (LightRenderDistance + (l\Range * l\Range))
 			
-			If l\LType <> DEFERRED_LIGHT_DIRECTIONAL 
-				Local Dist# = EntityDistanceSquared(Camera, l\OBJ)
-				Local MaxDist# = (LightRenderDistance + (l\Range * l\Range))
+			l\Blink = Max(l\Blink - BlinkFactor, 0.0)
+			l\Curve = CurveValue((l\Blink <= 0.0), l\Curve, 2.5)
+			l\Fade = GetFade(Dist, MaxDist / 1.2, MaxDist) * l\Curve
+			
+			If opttimer\LightsTimer = 0.0
+				LightOBJHidden = EntityHidden(l\OBJ)
 				
-				l\Blink = Max(l\Blink - BlinkFactor, 0.0)
-				l\Curve = CurveValue((l\Blink <= 0.0), l\Curve, 2.5)
-				l\Fade = GetFade(Dist, MaxDist / 1.2, MaxDist) * l\Curve
-				
-				If opttimer\LightsTimer = 0.0
-					LightOBJHidden = EntityHidden(l\OBJ)
+				If Dist < MaxDist
+					Local ShouldFlickering% = (Rand(50) = 1 And l\Flickers And (Not l\Scripted))
 					
-					If Dist < MaxDist
-						Local ShouldFlickering% = (Rand(50) = 1 And l\Flickers And (Not l\Scripted))
-						
-						If LightOBJHidden And (Not l\Scripted)
-							ShowEntity(l\OBJ)
-							LightOBJHidden = False
-						EndIf
-						
-						If ShouldFlickering
-							HideEntity(l\OBJ)
-							PlaySoundEx(snd_I\LightSFX[Rand(0, 2)], Camera, l\OBJ, 4.0)
-							SetEmitter(Null, EntityX(l\OBJ, True), EntityY(l\OBJ, True), EntityZ(l\OBJ, True), 20)
-						EndIf
-					ElseIf (Not LightOBJHidden) ; ~ Hide the light emitter because it is too far
-						HideEntity(l\OBJ)
+					If LightOBJHidden And (Not l\Scripted)
+						ShowEntity(l\OBJ)
+						LightOBJHidden = False
 					EndIf
+					
+					If ShouldFlickering
+						HideEntity(l\OBJ)
+						PlaySoundEx(snd_I\LightSFX[Rand(0, 2)], Camera, l\OBJ, 4.0)
+						SetEmitter(Null, EntityX(l\OBJ, True), EntityY(l\OBJ, True), EntityZ(l\OBJ, True), 20)
+					EndIf
+				ElseIf (Not LightOBJHidden)
+					HideEntity(l\OBJ)
 				EndIf
-			Else
-				If (Not l\Scripted) Then ShowEntity(l\OBJ)
-				l\Fade = 1.0
 			EndIf
-		ElseIf (Not EntityHidden(l\OBJ)) 
-			HideEntity(l\OBJ)
+		Else
+			If (Not l\Scripted) And EntityHidden(l\OBJ) Then ShowEntity(l\OBJ)
+			l\Fade = 1.0
 		EndIf
 	Next
 End Function
@@ -2856,7 +2859,6 @@ Type Doors
 	Field MTFClose% = True
 	Field ElevatorPanel%[2]
 	Field PlayCautionSFX%
-	Field ButtonsUpdateTimer#
 	Field IsAffected% = False
 	Field IsBreak% = False
 	Field BreakDirection#
@@ -3208,7 +3210,6 @@ Function UpdateDoors%()
 	Local SinValue#
 	Local FPSFactorEx#
 	Local HideDist# = 900.0
-	Local PrevClosestDoor.Doors = d_I\ClosestDoor
 	Local FPSFactorDoubled# = fps\Factor[0] * 2.0
 	
 	d_I\ClosestButton = 0
@@ -3228,10 +3229,13 @@ Function UpdateDoors%()
 	
 	For d.Doors = Each Doors
 		If d\Nearby Lor (d\IsElevatorDoor > 0) ; ~ Make elevator doors update everytime because if not, this can cause a bug where the elevators suddenly won't work -- ENDSHN
+			Local PrevOpenState# = d\OpenState
+			
 			If (Not d\IsBreak)
 				Local OpenFactor# = (d\FastOpen + 1 - (d\IsAffected * 0.375))
 				
 				If d\Open
+					d\LockedUpdated = False
 					If d\OpenState < 180.0
 						Select d\DoorType
 							Case DEFAULT_DOOR
@@ -3286,8 +3290,10 @@ Function UpdateDoors%()
 						End Select
 					Else
 						d\FastOpen = False
-						ResetEntity(d\OBJ)
-						If d\OBJ2 <> 0 Then ResetEntity(d\OBJ2)
+						If PrevOpenState < 180.0
+							ResetEntity(d\OBJ)
+							If d\OBJ2 <> 0 Then ResetEntity(d\OBJ2)
+						EndIf
 						If d\TimerState > 0.0
 							d\TimerState = Max(0.0, d\TimerState - fps\Factor[0])
 							If d\PlayCautionSFX And (d\TimerState + fps\Factor[0] > 110.0 And d\TimerState <= 110.0) Then d\SoundCHN = PlaySoundEx(snd_I\CautionSFX, Camera, d\OBJ)
@@ -3299,6 +3305,7 @@ Function UpdateDoors%()
 					EndIf
 				Else
 					If d\OpenState > 0.0
+						d\LockedUpdated = False
 						Select d\DoorType
 							Case DEFAULT_DOOR
 								;[Block]
@@ -3343,15 +3350,13 @@ Function UpdateDoors%()
 								;[End Block]
 							Case SCP_914_DOOR ; ~ Used for SCP-914 only
 								;[Block]
-								d\OpenState = Min(180.0, d\OpenState - (fps\Factor[0] * 1.4))
+								d\OpenState = Max(0.0, d\OpenState - (fps\Factor[0] * 1.4))
 								FPSFactorEx = Sin(d\OpenState) * fps\Factor[0] / 114.0
 								MoveEntity(d\OBJ, -FPSFactorEx, 0.0, 0.0)
 								If d\OBJ2 <> 0 Then MoveEntity(d\OBJ2, FPSFactorEx, 0.0, 0.0)
 								;[End Block]
 						End Select
-					Else
-						d\FastOpen = False
-						
+					ElseIf (Not d\LockedUpdated)
 						Local FrameX# = EntityX(d\FrameOBJ, True)
 						Local FrameY# = EntityY(d\FrameOBJ, True)
 						Local FrameZ# = EntityZ(d\FrameOBJ, True)
@@ -3377,6 +3382,9 @@ Function UpdateDoors%()
 								MoveEntity(d\OBJ, 114.0 * RoomScale, 0.0, 0.0)
 								;[End Block]
 						End Select
+						
+						d\FastOpen = False
+						d\LockedUpdated = True
 					EndIf
 				EndIf
 				
@@ -3452,30 +3460,28 @@ Function UpdateDoors%()
 					For i = 0 To 1
 						If d\Buttons[i] <> 0
 							If IsEqual(PlayerPosX, EntityX(d\Buttons[i], True), 1.0) And IsEqual(PlayerPosZ, EntityZ(d\Buttons[i], True), 1.0) And UpdateButton(d\Buttons[i])
-								If d_I\ClosestDoor <> d Lor d_I\ClosestButtonIndex <> i + 1
-									d\ButtonsUpdateTimer = 0.0
-									d_I\ClosestDoor = d
-									d_I\ClosestButtonIndex = i + 1
-								EndIf
+								d_I\ClosestDoor = d
+								d_I\ClosestButtonIndex = i + 1
 								Exit
 							EndIf
 						EndIf
 					Next
 				EndIf
-				
 				If (Not d\HasOneSide)
-					If d\ButtonsUpdateTimer =< 0.0
-						UpdateDoorInstances(d)
-						d\ButtonsUpdateTimer = 20.0
-					Else
-						d\ButtonsUpdateTimer = d\ButtonsUpdateTimer - fps\Factor[0]
+					Local DesiredTex% = BUTTON_GREEN_TEXTURE
+					
+					If d\KeyCard = KEY_005
+						DesiredTex = BUTTON_106_TEXTURE
+					ElseIf d\OpenState > 0.0 And d\OpenState < 180.0
+						DesiredTex = BUTTON_YELLOW_TEXTURE
+					ElseIf (d\Locked = 1 And d\IsElevatorDoor <> 1) Lor d\IsBreak
+						DesiredTex = BUTTON_RED_TEXTURE
 					EndIf
+					If d\ButtonTextureID <> DesiredTex Then UpdateDoorInstances(d, DesiredTex)
 				EndIf
 			EndIf
 		EndIf
 	Next
-	If PrevClosestDoor <> Null And d_I\ClosestDoor = Null Then PrevClosestDoor\ButtonsUpdateTimer = 0.0
-	
 	If d_I\ClosestDoor <> Null
 		If d_I\ClosestDoor\Open And d_I\ClosestDoor\OpenState = 180.0 And d_I\ClosestDoor\AutoClose And d_I\ClosestDoor\Locked = 0 And RemoteDoorOn
 			If I_714\Using = 0 And wi\GasMask <> 4 And wi\HazmatSuit <> 4 Then PlaySound_Strict(snd_I\HorrorSFX[7])
