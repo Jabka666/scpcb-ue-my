@@ -976,12 +976,21 @@ Function UpdateNPCs%()
 	
 	Local n.NPCs
 	Local GravitySpeed# = 0.005 * fps\Factor[0]
+	Local PlayerX# = EntityX(me\Collider)
+	Local PlayerZ# = EntityZ(me\Collider)
 	
 	For n.NPCs = Each NPCs
-		; ~ A variable to determine if the NPC is in the facility or not
-		n\InFacility = IsInFacility(EntityY(n\Collider))
+		If n\IsDead = NPC_IS_DEAD_DONE And n\GravityUpdateTimer <= 0.0 And n\IceTimer <= 0.0
+			If n\NPCType = NPCTypeGuard And n\OBJ3 <> 0 Then UpdateNPCIsDeadParameter(n)
+			Continue
+		EndIf
 		
-		Select n\NPCType ; ~ TODO: Rewrite and organize all AI
+		Local NPCPosX#, NPCPosZ#
+		Local NPCPosY# = EntityY(n\Collider)
+		
+		n\InFacility = IsInFacility(NPCPosY)
+		
+		Select n\NPCType
 			Case NPCType008_1_Surgeon
 				;[Block]
 				UpdateNPCType008_1_Surgeon(n)
@@ -1090,16 +1099,18 @@ Function UpdateNPCs%()
 		
 		UpdateNPCIsDeadParameter(n)
 		
-		n\Nearby = (DistanceSquared(EntityX(me\Collider), EntityX(n\Collider), EntityZ(me\Collider), EntityZ(n\Collider)) < 225.0)
+		NPCPosX = EntityX(n\Collider)
+		NPCPosY = EntityY(n\Collider)
+		NPCPosZ = EntityZ(n\Collider)
+		
+		n\Nearby = (DistanceSquared(PlayerX, NPCPosX, PlayerZ, NPCPosZ) < 225.0)
 		If n\IsDead = NPC_IS_NOT_DEAD Lor n\GravityUpdateTimer > 0.0
-			; ~ NPCs can fall
 			If n\Nearby Lor n\InFacility = FloorOther Lor n\InFacility = Floor1499
 				If n\InFacility = InFacility
 					n\GravityUpdateTimer = Max(0.0, n\GravityUpdateTimer - fps\Factor[0])
 					
 					Local CollidedFloor% = False
 					Local CollCount% = CountCollisions(n\Collider)
-					Local NPCPosY# = EntityY(n\Collider)
 					
 					For i = 1 To CollCount
 						If CollisionY(n\Collider, i) < NPCPosY - 0.01
@@ -1110,42 +1121,35 @@ Function UpdateNPCs%()
 					
 					If CollidedFloor
 						n\DropSpeed = 0.0
-					Else
-						If ShouldEntitiesFall
-							Local UpdateGravity% = False
-							
-							If n\InFacility = NullFloor
-								n\CurrentRoom = FindEntityRoom(n\Collider)
-								If n\CurrentRoom <> Null
-									If n\CurrentRoom = PlayerRoom Lor IsRoomAdjacent(n\CurrentRoom, PlayerRoom) Then UpdateGravity = True
-									If (Not UpdateGravity)
-										For i = 0 To MaxRoomAdjacents - 1
-											If IsRoomAdjacent(n\CurrentRoom, PlayerRoom\Adjacent[i])
-												UpdateGravity = True
-												Exit
-											EndIf
-										Next
-									EndIf
-								EndIf
-								If IsInsideForest Then UpdateGravity = True
-							Else
-								UpdateGravity = True
+					ElseIf ShouldEntitiesFall
+						Local UpdateGravity% = False
+						
+						If n\InFacility = NullFloor
+							n\CurrentRoom = FindEntityRoom(n\Collider)
+							If n\CurrentRoom <> Null And (Not n\CurrentRoom\HiddenAlpha)
+								If n\CurrentRoom = PlayerRoom Lor IsRoomAdjacent(n\CurrentRoom, PlayerRoom) Then UpdateGravity = True
 							EndIf
+							If IsInsideForest Then UpdateGravity = True
+						Else
+							UpdateGravity = True
+						EndIf
+						
+						If UpdateGravity
+							n\DropSpeed = Max(n\DropSpeed - GravitySpeed * n\GravityMult, n\MaxGravity)
+							TranslateEntity(n\Collider, 0.0, n\DropSpeed, 0.0)
 							
-							If UpdateGravity
-								n\DropSpeed = Max(n\DropSpeed - GravitySpeed * n\GravityMult, n\MaxGravity)
-								TranslateEntity(n\Collider, 0.0, n\DropSpeed, 0.0)
-							Else
-								If n\FallingPickDistance > 0.0
+							If n\InFacility = NullFloor And n\CurrentRoom <> Null
+								If EntityY(n\Collider) < n\CurrentRoom\y - 0.5
+									PositionEntity(n\Collider, NPCPosX, n\CurrentRoom\y - n\CollRadiusH + 0.05, NPCPosZ)
+									ResetEntity(n\Collider)
 									n\DropSpeed = 0.0
-								Else
-									n\DropSpeed = Max(n\DropSpeed - GravitySpeed * n\GravityMult, n\MaxGravity)
-									TranslateEntity(n\Collider, 0.0, n\DropSpeed, 0.0)
 								EndIf
 							EndIf
 						Else
 							n\DropSpeed = 0.0
 						EndIf
+					Else
+						n\DropSpeed = 0.0
 					EndIf
 				Else
 					n\DropSpeed = 0.0
@@ -2261,3 +2265,6 @@ End Function
 ;	EntityTexture(pm\OBJ, Tex)
 ;	DeleteSingleTextureEntryFromCache(Tex)
 ;End Function
+
+;~IDEal Editor Parameters:
+;~C#Blitz3D TSS
