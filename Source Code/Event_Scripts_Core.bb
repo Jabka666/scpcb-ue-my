@@ -10150,29 +10150,27 @@ Function UpdateEvent_Checkpoint%(e.Events)
 			If e\room\NPC[0]\State2 = 3.0 Then RemoveNPC(e\room\NPC[0])
 		EndIf
 		
-		For e2.Events = Each Events
-			If e\room\RoomTemplate\RoomID = r_room2_checkpoint_hcz_ez
-				If mon_I\UpdateCheckpoint[1]
-					For i = 0 To 1
-						e\room\RoomDoors[i]\Locked = 1
-					Next
-				Else
-					For i = 0 To 1
-						e\room\RoomDoors[i]\Locked = 0
-					Next
-				EndIf
+		If e\room\RoomTemplate\RoomID = r_room2_checkpoint_hcz_ez
+			If mon_I\UpdateCheckpoint[1]
+				For i = 0 To 1
+					e\room\RoomDoors[i]\Locked = 1
+				Next
 			Else
-				If mon_I\UpdateCheckpoint[0]
-					For i = 0 To 1
-						e\room\RoomDoors[i]\Locked = 1
-					Next
-				Else
-					For i = 0 To 1
-						e\room\RoomDoors[i]\Locked = 0
-					Next
-				EndIf
+				For i = 0 To 1
+					e\room\RoomDoors[i]\Locked = 0
+				Next
 			EndIf
-		Next
+		Else
+			If mon_I\UpdateCheckpoint[0]
+				For i = 0 To 1
+					e\room\RoomDoors[i]\Locked = 1
+				Next
+			Else
+				For i = 0 To 1
+					e\room\RoomDoors[i]\Locked = 0
+				Next
+			EndIf
+		EndIf
 		
 		If e\room\RoomDoors[0]\Open <> e\EventState
 			Local Sound% = LoadTempSound("SFX\Door\DoorCheckpoint.ogg")
