@@ -3922,7 +3922,7 @@ Function UpdateEvent_Cont2C_066_1162_ARC%(e.Events)
 		
 		e\EventState = 0.0
 		For it.Items = Each Items
-			If (Not it\Picked)
+			If (Not it\Picked) And it\Nearby
 				If EntityDistanceSquared(it\Collider, e\room\Objects[0]) < 0.5625 Then Pick1162ARC = False
 			EndIf
 		Next
@@ -10351,6 +10351,8 @@ Function UpdateEvent_Tesla%(e.Events)
 				EndIf
 				For n.NPCs = Each NPCs
 					If n\NPCType <> NPCType513_1 And n\IsDead = NPC_IS_NOT_DEAD
+						If n\CurrentRoom <> Null And n\CurrentRoom <> e\room Then Continue
+						
 						x1 = EntityX(n\Collider, True) : z1 = EntityZ(n\Collider, True) : y1 = EntityY(n\Collider, True)
 						If n\NPCType = NPCTypeMTF And e\room\NPC[1] = Null
 							If IsEqual(x1, x2, 2.0) And IsEqual(z1, z2, 2.0) And IsEqual(y1, y2, 1.3)
@@ -10478,7 +10480,9 @@ Function UpdateEvent_Broken_Tesla%(e.Events)
 				e\EventState2 = 0.0
 				x2 = EntityX(e\room\OBJ, True) : z2 = EntityZ(e\room\OBJ, True) : y2 = EntityY(e\room\OBJ, True)
 				For n.NPCs = Each NPCs
-					If n\IsDead = NPC_IS_NOT_DEAD
+					If n\NPCType <> NPCType513_1 And n\IsDead = NPC_IS_NOT_DEAD
+						If n\CurrentRoom <> Null And n\CurrentRoom <> e\room Then Continue
+						
 						x1 = EntityX(n\Collider, True) : z1 = EntityZ(n\Collider, True) : y1 = EntityY(n\Collider, True)
 						If n\NPCType = NPCTypeMTF And e\room\NPC[1] = Null
 							If IsEqual(x1, x2, 2.0) And IsEqual(z1, z2, 2.0) And IsEqual(y1, y2, 1.3)
