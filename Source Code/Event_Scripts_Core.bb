@@ -4877,7 +4877,8 @@ Function UpdateEvent_Cont1_106%(e.Events)
 				ShouldPlay = 25
 				
 				Local Temp# = e\EventState2
-				Local LeverState# = UpdateLever(e\room\RoomLevers[0]\OBJ, ((EntityY(e\room\Objects[1], True) < -8318.0 * RoomScale) And (EntityY(e\room\Objects[1], True) > -8603.0 * RoomScale)))
+				Local OBJ1Y# = EntityY(e\room\Objects[1], True)
+				Local LeverState# = UpdateLever(e\room\RoomLevers[0]\OBJ, ((OBJ1Y < -8318.0 * RoomScale) And (OBJ1Y > -8603.0 * RoomScale)))
 				
 				If GrabbedEntity = e\room\RoomLevers[0]\OBJ And HandEntity <> 0 Then e\EventState2 = LeverState
 				
@@ -5167,7 +5168,7 @@ Function UpdateEvent_Cont1_895%(e.Events)
 				If CoffinDistance < 6.0
 					GiveAchievement("895")
 					TurnEntity(me\Collider, 0.0, AngleDist(PointDirection(EntityX(me\Collider, True), EntityZ(me\Collider, True), EntityX(e\room\Objects[0], True), EntityZ(e\room\Objects[0], True)) + 90.0 + Sin(WrapAngle(e\EventState3 / 10.0)), EntityYaw(me\Collider)) / 4.0, 0.0, True)
-					CameraPitch = (CameraPitch * 0.8) + (((-60.0) * Clamp((2.0 - Distance(EntityX(me\Collider, True), EntityX(e\room\Objects[0], True), EntityZ(me\Collider, True), EntityZ(e\room\Objects[0], True))) / 2.0, 0.0, 1.0)) * 0.2)
+					CameraPitch = (CameraPitch * 0.8) + (((-60.0) * Clamp((2.0 - CoffinDistance) / 2.0, 0.0, 1.0)) * 0.2)
 					
 					me\Sanity = me\Sanity - ((fps\Factor[0] * (1.2 + (0.24 * SelectedDifficulty\OtherFactors)) / (wi\NightVision + wi\SCRAMBLE)) / (1.0 + I_714\Using))
 				Else
