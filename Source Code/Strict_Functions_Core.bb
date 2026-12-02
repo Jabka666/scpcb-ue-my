@@ -38,7 +38,7 @@ Function AutoReleaseSounds%()
 				If snd\Channels[i] <> 0
 					If ChannelPlaying(snd\Channels[i])
 						TryRelease = False
-						snd\ReleaseTime = MilliSecs() + 5000 ; ~ Release after 5 seconds
+						snd\ReleaseTime = MilliSecs() + 10000 ; ~ Release after 10 seconds
 						Exit
 					EndIf
 				EndIf
@@ -78,7 +78,7 @@ Function PlaySound_Strict%(SoundHandle%, IsVoice% = False, Paused% = False)
 					SoundPause(snd\InternalHandle, Paused)
 					snd\Channels[i] = PlaySound(snd\InternalHandle)
 					SoundPause(snd\InternalHandle, False)
-					snd\ReleaseTime = CurrTime + 5000 ; ~ Release after 5 seconds
+					snd\ReleaseTime = CurrTime + 10000 ; ~ Release after 10 seconds
 					Return(snd\Channels[i])
 				EndIf
 			Else
@@ -90,7 +90,7 @@ Function PlaySound_Strict%(SoundHandle%, IsVoice% = False, Paused% = False)
 				SoundPause(snd\InternalHandle, Paused)
 				snd\Channels[i] = PlaySound(snd\InternalHandle)
 				SoundPause(snd\InternalHandle, False)
-				snd\ReleaseTime = CurrTime + 5000 ; ~ Release after 5 seconds
+				snd\ReleaseTime = CurrTime + 10000 ; ~ Release after 10 seconds
 				Return(snd\Channels[i])
 			EndIf
 		Next
