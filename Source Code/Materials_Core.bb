@@ -1,8 +1,11 @@
 Const MAX_BRUSH_TEXTURES% = 8
+
 Const MATERIAL_NORMAL% = 1
 Const MATERIAL_ROUGHNESS% = 2
 Const MATERIAL_EMISSIVE% = 3
 Const MATERIAL_HEIGHTMAP% = 4
+
+Const MaterialsFile$ = "Data\materials.ini"
 
 Type Materials
 	Field Name$
