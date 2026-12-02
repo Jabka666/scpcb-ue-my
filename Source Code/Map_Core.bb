@@ -4675,13 +4675,14 @@ Function UpdateSecurityCams%()
 	
 	CatchErrors("UpdateSecurityCams()")
 	
-	Local sc.SecurityCams
-	Local HideDist# = PowTwo(Min(fog\HideDistance, fog\FarDist * LightVolume * CameraRangeScale))
-	
 	; ~ CoffinEffect = 0, not affected by SCP-895
 	; ~ CoffinEffect = 1, constantly affected by SCP-895
 	; ~ CoffinEffect = 2, SCP-079 can broadcast SCP-895 feed on this screen
 	; ~ CoffinEffect = 3, SCP-079 broadcasting SCP-895 feed
+	
+	Local sc.SecurityCams
+	Local HideDist# = PowTwo(Min(fog\HideDistance, fog\FarDist * LightVolume * CameraRangeScale))
+	Local DoVisibilityCheck% = ((MilliSec Mod 100) < 20)
 	
 	For sc.SecurityCams = Each SecurityCams
 		Local Close% = (sc\room\Dist < 6.0 Lor PlayerRoom = sc\room)
@@ -4692,13 +4693,13 @@ Function UpdateSecurityCams%()
 					sc\Pvt = CreatePivot(sc\BaseOBJ)
 					EntityParent(sc\Pvt, 0) ; ~ Sets position and rotation of the pivot to the cam object
 				EndIf
-				If EntityVisible(sc\CameraOBJ, Camera)
-					If sc <> sc_I\CoffinCam Then MTFCameraCheckDetected = (MTFCameraCheckTimer > 0.0)
-					
-					PointEntity(sc\Pvt, Camera)
-					
-					RotateEntity(sc\CameraOBJ, CurveAngle(EntityPitch(sc\Pvt), EntityPitch(sc\CameraOBJ), 75.0), CurveAngle(EntityYaw(sc\Pvt), EntityYaw(sc\CameraOBJ), 75.0), 0.0)
+				If DoVisibilityCheck
+					If EntityVisible(sc\CameraOBJ, Camera)
+						If sc <> sc_I\CoffinCam Then MTFCameraCheckDetected = (MTFCameraCheckTimer > 0.0)
+						PointEntity(sc\Pvt, Camera)
+					EndIf
 				EndIf
+				RotateEntity(sc\CameraOBJ, CurveAngle(EntityPitch(sc\Pvt), EntityPitch(sc\CameraOBJ), 75.0), CurveAngle(EntityYaw(sc\Pvt), EntityYaw(sc\CameraOBJ), 75.0), 0.0)
 				PositionEntity(sc\CameraOBJ, EntityX(sc\BaseOBJ, True), EntityY(sc\BaseOBJ, True) - 0.083, EntityZ(sc\BaseOBJ, True))
 			Else
 				If sc\Turn > 0.0
@@ -4713,13 +4714,13 @@ Function UpdateSecurityCams%()
 				PositionEntity(sc\CameraOBJ, EntityX(sc\BaseOBJ, True), EntityY(sc\BaseOBJ, True) - 0.083, EntityZ(sc\BaseOBJ, True))
 				RotateEntity(sc\CameraOBJ, EntityPitch(sc\CameraOBJ), sc\room\Angle + sc\Angle + Clamp(sc\CurrAngle, -sc\Turn, sc\Turn), 0.0)
 				
-				If sc\Cam <> 0
+				If sc\Cam <> 0 And sc\InSight
 					PositionEntity(sc\Cam, EntityX(sc\CameraOBJ, True), EntityY(sc\CameraOBJ, True), EntityZ(sc\CameraOBJ, True))
 					RotateEntity(sc\Cam, EntityPitch(sc\CameraOBJ), EntityYaw(sc\CameraOBJ), 0.0)
 					MoveEntity(sc\Cam, 0.0, 0.0, 0.1)
 				EndIf
 				
-				If sc <> sc_I\CoffinCam
+				If sc <> sc_I\CoffinCam And DoVisibilityCheck
 					If Abs(DeltaYaw(sc\CameraOBJ, Camera)) < 60.0 And EntityVisible(sc\CameraOBJ, Camera)
 						If (MilliSec Mod 1350) < 800
 							If sc\TexID <> 0
@@ -4749,94 +4750,97 @@ Function UpdateSecurityCams%()
 					If me\VomitTimer < -10.0 Then Kill()
 				EndIf
 				
-				sc\InSight = False
-				If EntityDistanceSquared(me\Collider, sc\ScrOBJ) < HideDist And SecondaryLightOn > 0.1
-					sc\InSight = (EntityInView(sc\MonitorOBJ, Camera) And (sc\ScriptedMonitor Lor EntityVisible(Camera, sc\ScrOBJ)))
+				If DoVisibilityCheck
+					If EntityDistanceSquared(me\Collider, sc\ScrOBJ) < HideDist
+						sc\InSight = (EntityInView(sc\MonitorOBJ, Camera) And (sc\ScriptedMonitor Lor EntityVisible(Camera, sc\ScrOBJ)))
+					Else
+						sc\InSight = False
+					EndIf
+				EndIf
+				
+				If (me\BlinkTimer > -6.0 Lor me\BlinkTimer < -11.0) And sc\InSight
+					Local RID% = sc\room\RoomTemplate\RoomID
 					
-					If (me\BlinkTimer > -6.0 Lor me\BlinkTimer < -11.0) And sc\InSight
-						Local RID% = sc\room\RoomTemplate\RoomID
-						
-						If RID = r_cont1_205 Lor RID = r_cont1_173_intro Lor RID = r_room2_sl Then sc\CoffinEffect = 0
-						
-						If sc\State < sc\RenderInterval
-							sc\State = sc\State + fps\Factor[0]
-						Else
-							sc\State = 0.0
-						EndIf
-						
-						Select sc\CoffinEffect
-							Case 1, 3
-								;[Block]
-								If I_714\Using <> 2 And wi\HazmatSuit <> 4 And wi\GasMask <> 4 And (Not chs\NoTarget)
-									me\Sanity = me\Sanity - (fps\Factor[0] * (1.0 + (0.2 * SelectedDifficulty\OtherFactors)) / (1.0 + I_714\Using))
-									me\RestoreSanity = False
-									If SelectedDifficulty\SaveType = DIFFICULTY_SAVE_TYPE_SAVE_ON_SCREENS Then CanSave = 0
-									
-									Local Value# = Clamp(15000.0 / (-me\Sanity), 20.0, 200.0)
-									Local Pvt% = GetDummyPivot(EntityX(Camera), EntityY(Camera), EntityZ(Camera))
-									
-									PointEntity(Pvt, sc\ScrOBJ)
-									RotateEntity(me\Collider, EntityPitch(me\Collider), CurveAngle(EntityYaw(Pvt), EntityYaw(me\Collider), Value), 0.0)
-									
-									TurnEntity(Pvt, 90.0, 0.0, 0.0)
-									CameraPitch = CurveAngle(EntityPitch(Pvt), CameraPitch + 90.0, Value)
-									CameraPitch -= 90.0
-									
-									If me\Sanity < -800.0
-										If Rand(3) = 1 Then EntityTexture(sc\ScrOverlay, mon_I\MonitorOverlayID[MONITOR_DEFAULT_OVERLAY])
-										If Rand(6) < 5
-											EntityTexture(sc\ScrOverlay, mon_I\MonitorOverlayID[Rand(MONITOR_895_OVERLAY_1, MONITOR_895_OVERLAY_11)])
-											If sc\PlayerState = 1 Then PlaySound_Strict(snd_I\HorrorSFX[1])
-											sc\PlayerState = 2
-											sc\SoundCHN = LoopSoundLocal(snd_I\HorrorSFX[4], sc\SoundCHN)
-										EndIf
-										me\BlurTimer = 1000.0
-										If me\VomitTimer = 0.0 Then me\VomitTimer = 1.0
-									ElseIf me\Sanity < -500.0
-										If Rand(7) = 1 Then EntityTexture(sc\ScrOverlay, mon_I\MonitorOverlayID[MONITOR_DEFAULT_OVERLAY])
-										If Rand(50) = 1
-											EntityTexture(sc\ScrOverlay, mon_I\MonitorOverlayID[Rand(MONITOR_895_OVERLAY_1, MONITOR_895_OVERLAY_11)])
-											If sc\PlayerState <= 0 Then PlaySound_Strict(snd_I\HorrorSFX[0])
-											sc\PlayerState = Max(sc\PlayerState, 1)
-										EndIf
-									ElseIf me\Sanity < -210.0
-										If sc\PlayerState = 0
-											sc\PlayerState = -1
-											EntityTexture(sc\ScrOverlay, mon_I\MonitorOverlayID[Rand(MONITOR_895_OVERLAY_1, MONITOR_895_OVERLAY_11)])
-											PlaySound_Strict(snd_I\HorrorSFX[10])
-										ElseIf Rand(7) = 1
-											EntityTexture(sc\ScrOverlay, mon_I\MonitorOverlayID[MONITOR_DEFAULT_OVERLAY])
-										EndIf
-									Else
+					If RID = r_cont1_205 Lor RID = r_cont1_173_intro Lor RID = r_room2_sl Then sc\CoffinEffect = 0
+					
+					If sc\State < sc\RenderInterval
+						sc\State = sc\State + fps\Factor[0]
+					Else
+						sc\State = 0.0
+					EndIf
+					
+					Select sc\CoffinEffect
+						Case 1, 3
+							;[Block]
+							If I_714\Using <> 2 And wi\HazmatSuit <> 4 And wi\GasMask <> 4 And (Not chs\NoTarget)
+								me\Sanity = me\Sanity - (fps\Factor[0] * (1.0 + (0.2 * SelectedDifficulty\OtherFactors)) / (1.0 + I_714\Using))
+								me\RestoreSanity = False
+								If SelectedDifficulty\SaveType = DIFFICULTY_SAVE_TYPE_SAVE_ON_SCREENS Then CanSave = 0
+								
+								Local Value# = Clamp(15000.0 / (-me\Sanity), 20.0, 200.0)
+								Local Pvt% = GetDummyPivot(EntityX(Camera), EntityY(Camera), EntityZ(Camera))
+								
+								PointEntity(Pvt, sc\ScrOBJ)
+								RotateEntity(me\Collider, EntityPitch(me\Collider), CurveAngle(EntityYaw(Pvt), EntityYaw(me\Collider), Value), 0.0)
+								
+								TurnEntity(Pvt, 90.0, 0.0, 0.0)
+								CameraPitch = CurveAngle(EntityPitch(Pvt), CameraPitch + 90.0, Value)
+								CameraPitch -= 90.0
+								
+								If me\Sanity < -800.0
+									If Rand(3) = 1 Then EntityTexture(sc\ScrOverlay, mon_I\MonitorOverlayID[MONITOR_DEFAULT_OVERLAY])
+									If Rand(6) < 5
+										EntityTexture(sc\ScrOverlay, mon_I\MonitorOverlayID[Rand(MONITOR_895_OVERLAY_1, MONITOR_895_OVERLAY_11)])
+										If sc\PlayerState = 1 Then PlaySound_Strict(snd_I\HorrorSFX[1])
+										sc\PlayerState = 2
+										sc\SoundCHN = LoopSoundLocal(snd_I\HorrorSFX[4], sc\SoundCHN)
+									EndIf
+									me\BlurTimer = 1000.0
+									If me\VomitTimer = 0.0 Then me\VomitTimer = 1.0
+								ElseIf me\Sanity < -500.0
+									If Rand(7) = 1 Then EntityTexture(sc\ScrOverlay, mon_I\MonitorOverlayID[MONITOR_DEFAULT_OVERLAY])
+									If Rand(50) = 1
+										EntityTexture(sc\ScrOverlay, mon_I\MonitorOverlayID[Rand(MONITOR_895_OVERLAY_1, MONITOR_895_OVERLAY_11)])
+										If sc\PlayerState <= 0 Then PlaySound_Strict(snd_I\HorrorSFX[0])
+										sc\PlayerState = Max(sc\PlayerState, 1)
+									EndIf
+								ElseIf me\Sanity < -210.0
+									If sc\PlayerState = 0
+										sc\PlayerState = -1
+										EntityTexture(sc\ScrOverlay, mon_I\MonitorOverlayID[Rand(MONITOR_895_OVERLAY_1, MONITOR_895_OVERLAY_11)])
+										PlaySound_Strict(snd_I\HorrorSFX[10])
+									ElseIf Rand(7) = 1
 										EntityTexture(sc\ScrOverlay, mon_I\MonitorOverlayID[MONITOR_DEFAULT_OVERLAY])
 									EndIf
 								Else
 									EntityTexture(sc\ScrOverlay, mon_I\MonitorOverlayID[MONITOR_DEFAULT_OVERLAY])
 								EndIf
-								;[End Block]
-							Case 2
-								;[Block]
-								If sc\PlayerState = 0 Then sc\PlayerState = Rand(50000, 55000) - (20000 * SelectedDifficulty\AggressiveNPCs)
-								
-								Local Temp% = (MilliSec Mod sc\PlayerState)
-								
-								If Rand(500 - (480 * (Temp < 600))) = 1
-									sc\FrameTimer = (sc\FrameTimer + 1) Mod 6
-									EntityTexture(sc\ScrOverlay, mon_I\MonitorOverlayID[MONITOR_079_OVERLAYS_3], sc\FrameTimer)
-									UpdateEntityMaterial(sc\ScrOverlay, DEFERRED_FULLBRIGHT Or DEFERRED_TRANSPARENT, sc\FrameTimer)
-								EndIf
-								If SelectedDifficulty\SaveType = DIFFICULTY_SAVE_TYPE_SAVE_ON_SCREENS
-									If Temp < 600 And sc\InSight Then CanSave = 0
-								EndIf
-								If Temp >= Rand(600)
-									EntityTexture(sc\ScrOverlay, mon_I\MonitorOverlayID[MONITOR_DEFAULT_OVERLAY])
-								ElseIf (Not ChannelPlaying(sc\SoundCHN))
-									sc\SoundCHN = PlaySound_Strict(LoadTempSound("SFX\SCP\079\Broadcast" + Rand(0, 2) + ".ogg"))
-									sc\CoffinEffect = 3 : sc\PlayerState = 0
-								EndIf
-								;[End Block]
-						End Select
-					EndIf
+							Else
+								EntityTexture(sc\ScrOverlay, mon_I\MonitorOverlayID[MONITOR_DEFAULT_OVERLAY])
+							EndIf
+							;[End Block]
+						Case 2
+							;[Block]
+							If sc\PlayerState = 0 Then sc\PlayerState = Rand(50000, 55000) - (20000 * SelectedDifficulty\AggressiveNPCs)
+							
+							Local Temp% = (MilliSec Mod sc\PlayerState)
+							
+							If Rand(500 - (480 * (Temp < 600))) = 1
+								sc\FrameTimer = (sc\FrameTimer + 1) Mod 6
+								EntityTexture(sc\ScrOverlay, mon_I\MonitorOverlayID[MONITOR_079_OVERLAYS_3], sc\FrameTimer)
+								UpdateEntityMaterial(sc\ScrOverlay, DEFERRED_FULLBRIGHT Or DEFERRED_TRANSPARENT, sc\FrameTimer)
+							EndIf
+							If SelectedDifficulty\SaveType = DIFFICULTY_SAVE_TYPE_SAVE_ON_SCREENS
+								If Temp < 600 And sc\InSight Then CanSave = 0
+							EndIf
+							If Temp >= Rand(600)
+								EntityTexture(sc\ScrOverlay, mon_I\MonitorOverlayID[MONITOR_DEFAULT_OVERLAY])
+							ElseIf (Not ChannelPlaying(sc\SoundCHN))
+								sc\SoundCHN = PlaySound_Strict(LoadTempSound("SFX\SCP\079\Broadcast" + Rand(0, 2) + ".ogg"))
+								sc\CoffinEffect = 3 : sc\PlayerState = 0
+							EndIf
+							;[End Block]
+					End Select
 				EndIf
 			EndIf
 			If (Not sc\InSight) And (Not sc\ScriptedCamera) Then sc\SoundCHN = LoopSoundEx(snd_I\CameraSFX, sc\SoundCHN, Camera, sc\CameraOBJ, 4.0)
@@ -7418,6 +7422,7 @@ Function RemoveChunkPart%(chp.ChunkPart)
 	Next
 	Delete(chp)
 End Function
+
 
 
 ;~IDEal Editor Parameters:
