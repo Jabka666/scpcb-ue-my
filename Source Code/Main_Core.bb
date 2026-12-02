@@ -3790,7 +3790,7 @@ Function UpdateMouseLook%()
 		If EntityHidden(t\OverlayID[OVERLAY_VIGNETTE]) And opt\VignetteEnabled Then ShowEntity(t\OverlayID[OVERLAY_VIGNETTE])
 	EndIf
 	
-	If OverlayBurnAlpha > 0.1
+	If OverlayBurnAlpha > 0.1 And wi\HazmatSuit = 0
 		OverlayBurnTimer = OverlayBurnTimer + fps\Factor[0]
 		OverlayBurnFrame = Int(OverlayBurnTimer / 4.0) Mod FIRE_OVERLAY_FRAME_AMOUNT
 		EntityTexture(t\OverlayID[OVERLAY_BURN], t\OverlayTextureID[4], OverlayBurnFrame)

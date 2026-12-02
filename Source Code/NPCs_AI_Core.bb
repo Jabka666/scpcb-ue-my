@@ -2895,7 +2895,7 @@ Function UpdateNPCType457%(n.NPCs)
 		; ~ Fire suit protection
 		If Dist < 9.0 And (Not chs\NoTarget)
 			If n\State < 3.0 And EntityVisible(me\Collider, n\Collider)
-				OverlayBurnAlpha = CurveValue(1.0 - (0.75 * (wi\HazmatSuit = 2 Lor wi\HazmatSuit = 4)), OverlayBurnAlpha, 60.0)
+				OverlayBurnAlpha = CurveValue(1.0, OverlayBurnAlpha, 60.0)
 				me\BlurTimer = 500.0
 				me\Injuries = me\Injuries + (fps\Factor[0] * 0.0005)
 				
