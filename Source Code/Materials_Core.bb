@@ -112,4 +112,3 @@ Function GetMaterial.Materials(Texture%)
 	Return(Null)
 End Function
 
-Const MaterialsFile$ = "Data\materials.ini"
