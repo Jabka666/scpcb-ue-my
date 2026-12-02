@@ -448,6 +448,7 @@ Function UpdateLightVolume%()
 					lp\l = l
 					l\Visible = True
 				Else
+					If (Not EntityHidden(l\OBJ)) Then HideEntity(l\OBJ)
 					l\Visible = False
 				EndIf
 			Next
@@ -463,12 +464,13 @@ Function UpdateLightVolume%()
 End Function
 
 Function UpdateLights%()
-	Local l.Lights
+	Local lp.LightPool, l.Lights
 	Local BlinkFactor# = (fps\Factor[0] / 35.0)
 	
 	LightRenderDistance = PowTwo(Max(GetCameraRangeFar(Camera) * 0.606, 7.0))
 	
-	For l.Lights = Each Lights
+	For lp.LightPool = Each LightPool
+		l = lp\l
 		If SecondaryLightOn > 0.1 And l\Visible
 			Local LightOBJHidden%
 			
