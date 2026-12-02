@@ -957,6 +957,7 @@ Function RemoveNPC%(n.NPCs)
 	
 	For i = 0 To MaxNPCEmitters - 1
 		If n\NPCEmitter[i] <> Null Then FreeEmitter(n\NPCEmitter[i], True)
+		If n\Bones[i] <> 0 Then FreeEntity(n\Bones[i]) : n\Bones[i] = 0
 	Next
 	
 	EntityParent(n\OBJ, 0)

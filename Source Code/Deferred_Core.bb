@@ -813,8 +813,8 @@ Function RenderDeferred%(Cam%, Tween# = 1.0, Flags% = 0, Destination% = 0)
 End Function
 
 Function ProcessGraphics%(Cam%, Environment% = False)
-	Local DrawShadows% = (Environment Lor (opt\LightingQuality > 1))
 	Local lp.LightPool, dl.DynamicLight
+	Local DrawShadows% = (Environment Lor (opt\LightingQuality > 0))
 	
 	CameraClsMode(Cam, 0, 0)
 	
@@ -841,9 +841,7 @@ Function ProcessGraphics%(Cam%, Environment% = False)
 		If (Not EntityHidden(dl\OBJ))
 			Local dlParent% = GetParent(dl\OBJ)
 			
-			If dlParent = 0 Lor (Not EntityHidden(dlParent))
-				RenderLight(Cam, dl\OBJ, dl\Range, dl\Length, dl\R, dl\G, dl\B, dl\Fade, dl\LType, dl\FOV, dl\FOV, dl\CastShadows And DrawShadows, dl\Scattering * 0.15)
-			EndIf
+			If dlParent = 0 Lor (Not EntityHidden(dlParent)) Then RenderLight(Cam, dl\OBJ, dl\Range, dl\Length, dl\R, dl\G, dl\B, dl\Fade, dl\LType, dl\FOV, dl\FOV, dl\CastShadows And DrawShadows, dl\Scattering * 0.15)
 		EndIf
 	Next
 	
