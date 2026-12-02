@@ -696,7 +696,6 @@ End Function
 Global CurrentEyeX#, CurrentEyeY#, CurrentEyeZ#
 Global CurrentLightIntensityScale# = 1.0
 Global CurrentTimeMS%
-Global CurrentRenderCamFar#
 Global CurrentResDepth%
 Global CurrentView%
 Global CurrentIVP%
@@ -715,9 +714,6 @@ Function RenderDeferred%(Cam%, Tween# = 1.0, Flags% = 0, Destination% = 0)
 		If Destination = 0 Then Destination = BackBuffer()
 		CurrTrisAmount = 0
 		BatchesAmount = 0
-		For ef.InputEffect = Each InputEffect
-			If ef\Effect <> 0 Then EffectTechnique(ef\Effect, "Deferred")
-		Next
 		
 		If EnvCapture
 			BeginEnvironment(BufferWidth(Destination), BufferHeight(Destination))
@@ -729,7 +725,8 @@ Function RenderDeferred%(Cam%, Tween# = 1.0, Flags% = 0, Destination% = 0)
 		CurrentEyeY = EntityY(Cam, True, Tween)
 		CurrentEyeZ = EntityZ(Cam, True, Tween)
 		
-		CurrentRenderCamFar = GetCameraRangeFar(Cam)
+		CurrentCameraNear = GetCameraRangeNear(Cam)
+		CurrentCameraFar = GetCameraRangeFar(Cam)
 		
 		CurrentResDepth = GetResolutionDepth()
 		
@@ -748,7 +745,7 @@ Function RenderDeferred%(Cam%, Tween# = 1.0, Flags% = 0, Destination% = 0)
 		ClearBuffer(TextureBuffer(MRTDepth), 0, 0, 0, 0)
 		ClearBuffer(TextureBuffer(MRTLighting), 0, 0, 0, 0)
 		ClearBuffer(TextureBuffer(MRTVolume), 0, 0, 0, 255)
-		ClearBuffer(TextureBuffer(TempColorTexture), 0, 0, 0, 0)
+		
 		SetBuffer(TextureBuffer(MRTColor), CurrentResDepth)
 		SetBuffer(TextureBuffer(MRTAlbedo), CurrentResDepth, 1)
 		SetBuffer(TextureBuffer(MRTNormal), CurrentResDepth, 2)
@@ -765,10 +762,6 @@ Function RenderDeferred%(Cam%, Tween# = 1.0, Flags% = 0, Destination% = 0)
 		CameraClsMode(Cam, 0, 1)
 		
 		If (Not Environment) Then ProcessLinearDepth(Cam)
-		
-		For se.ShadeEffect = Each ShadeEffect
-			EffectMatrix(se\Effect, "InvViewProj", CurrentIVP)
-		Next
 		
 		WireFrame(False)
 		ProcessGraphics(Cam, Environment)
@@ -818,9 +811,6 @@ Function ProcessGraphics%(Cam%, Environment% = False)
 	
 	CameraClsMode(Cam, 0, 0)
 	
-	CurrentCameraNear = GetCameraRangeNear(Cam)
-	CurrentCameraFar = GetCameraRangeFar(Cam)
-	
 	CurrentLightIntensityScale = Lerp(opt\ScreenGamma, 1.0, 0.8)
 	CurrentTimeMS = MilliSecs()
 	
@@ -869,7 +859,7 @@ Function RenderLight%(Cam%, OBJ%, Range#, Length#, R%, G%, B%, Intensity#, LType
 	
 	If LType <> DEFERRED_LIGHT_DIRECTIONAL
 		DistToLight = EntityDistance(Cam, OBJ)
-		If DistToLight - Range > GetCameraRangeFar(Cam) Then Return
+		If DistToLight - Range > CurrentCameraFar Then Return
 	EndIf
 	
 	Local x# = EntityX(OBJ, True, CurrentTween)
@@ -896,6 +886,8 @@ Function RenderLight%(Cam%, OBJ%, Range#, Length#, R%, G%, B%, Intensity#, LType
 	Local ShadeEffect% = GetShadeEffect(EffectBits)
 	
 	If ShadeEffect = 0 Then Return
+	
+	EffectMatrix(ShadeEffect, "InvViewProj", CurrentIVP)
 	
 	If (Not CastShadows) Then EffectFloat(ShadeEffect, "NormalOffset", 0.0)
 	
@@ -1236,10 +1228,10 @@ Function LoadInputEffect%(Bit%, File$, Defines$ = "")
 	DeferredInputEffect[Bit] = New InputEffect
 	DeferredInputEffect[Bit]\Effect = LoadEffectEx(DEFERRED_PATH + File, Defines)
 	DeferredInputEffect[Bit]\Bit = Bit
+	If DeferredInputEffect[Bit]\Effect <> 0 Then EffectTechnique(DeferredInputEffect[Bit]\Effect, "Deferred")
 	UpdateShaders()
 	Return(True)
 End Function
-
 Function LoadShadeEffect%(Bit%, File$, Defines$ = "")
 	If DeferredShadeEffect[Bit] <> Null Then Return(True)
 	

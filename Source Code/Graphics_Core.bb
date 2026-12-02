@@ -231,6 +231,11 @@ Function CreateBlurImage%()
 End Function
 
 Function RenderDreamFilter%(Power#)
+	If Power <= 0.001
+		If (Not EntityHidden(ArkBlurImage)) Then HideEntity(ArkBlurImage)
+		Return
+	EndIf
+	If EntityHidden(ArkBlurImage) Then ShowEntity(ArkBlurImage)
 	EntityAlpha(ArkBlurImage, Power)
 	CopyRect(0, 0, opt\GraphicWidth, opt\GraphicHeight, SMALLEST_POWER_TWO_HALF - mo\Viewport_Center_X, SMALLEST_POWER_TWO_HALF - mo\Viewport_Center_Y, BackBuffer(), TextureBuffer(ArkBlurTexture))
 End Function

@@ -124,11 +124,10 @@ Function ReloadPostEffects%()
 	BloomFinalInvY = 0.5 / TextureHeight(BloomTex)
 End Function
 
-Function ProcessBloomAndSSAO%(Cam%, BloomThreshold#, Strength#, Radius#) ; ~ Process SSAO with Bloom to prevent conflicts
-	If BloomEffect = 0 Lor (Not opt\Bloom)
-		ProcessSSAO(Cam, Strength, Radius)
-		Return
-	EndIf
+Function ProcessBloomAndSSAO%(Cam%, BloomThreshold#, Strength#, Radius#)
+	ProcessSSAO(Cam, Strength, Radius)
+	
+	If BloomEffect = 0 Lor (Not opt\Bloom) Then Return
 	
 	EffectFloat(BloomEffect, "BloomSensitivity", BloomThreshold)
 	
@@ -171,8 +170,6 @@ Function ProcessBloomAndSSAO%(Cam%, BloomThreshold#, Strength#, Radius#) ; ~ Pro
 	EffectVector(BloomEffect, "BlurInvSize", 0.0, 0.0)
 	RenderEffectQuad(BloomEffect, BloomTex, "Blur")
 	
-	ProcessSSAO(Cam, Strength, Radius)
-	
 	EffectVector(BloomEffect, "BlurInvSize", BloomFinalInvX, BloomFinalInvY)
 	EntityTexture(PostEffectQuad, BloomTex, 0, 1)
 	RenderEffectQuad(BloomEffect, MRTColor, "Final", 3)
@@ -203,7 +200,7 @@ Function ProcessSSAO%(Cam%, Strength#, Radius#)
 	EffectMatrix(SSAOEffect, "InvProj", CurrentProj)
 	EffectMatrix(SSAOEffect, "ViewMat", CurrentView)
 	EffectVector(SSAOEffect, "CameraPosition", CurrentEyeX, CurrentEyeY, CurrentEyeZ)
-	EffectFloat(SSAOEffect, "FarClip", CurrentRenderCamFar)
+	EffectFloat(SSAOEffect, "FarClip", CurrentCameraFar)
 	
 	EntityTexture(PostEffectQuad, MRTNormal, 0, 1)
 	EntityTexture(PostEffectQuad, MRTDepth, 0, 2)
@@ -217,7 +214,7 @@ Function ProcessLinearDepth%(Cam%)
 	If (SSAOEffect = 0 Lor (Not opt\AmbientOcclusion)) And (Not opt\VolumetricLights) Then Return
 	
 	EffectVector(BilateralBlurEffect, "CameraPosition", CurrentEyeX, CurrentEyeY, CurrentEyeZ)
-	EffectFloat(BilateralBlurEffect, "FarClip", CurrentRenderCamFar)
+	EffectFloat(BilateralBlurEffect, "FarClip", CurrentCameraFar)
 	EffectMatrix(BilateralBlurEffect, "InvViewProj", CurrentIVP)
 	
 	EntityTexture(PostEffectQuad, MRTNormal, 0, 1)
@@ -235,7 +232,7 @@ Function ProcessBilateralBlur%(Cam%, BlurH%, BlurV%, LowDepth%, NormalLow%, Outp
 	If BlurHWidth <> BlurVWidth Lor BlurHHeight <> BlurVHeight Then Return
 	
 	EffectVector(BilateralBlurEffect, "CameraPosition", CurrentEyeX, CurrentEyeY, CurrentEyeZ)
-	EffectFloat(BilateralBlurEffect, "FarClip", CurrentRenderCamFar)
+	EffectFloat(BilateralBlurEffect, "FarClip", CurrentCameraFar)
 	EffectVector(BilateralBlurEffect, "LowResTexelSize", 1.0 / BlurHWidth, 1.0 / BlurHHeight)
 	EffectMatrix(BilateralBlurEffect, "InvViewProj", CurrentIVP)
 	
@@ -270,9 +267,15 @@ End Function
 Function ProcessFXAA%(Inpu%, Output%)
 	If FXAAEffect = 0 Lor (Not opt\AntiAliasing) Then Return(False)
 	
+	SetQuadEffect(FXAAEffect)
+	ShowEntity(PostEffectQuad)
+	EntityBlend(PostEffectQuad, 0)
 	EntityTexture(PostEffectQuad, Inpu, 0, 0)
-	RenderEffectQuad(FXAAEffect, TempColorTexture, "Main")
-	PresentGBuffer(TempColorTexture, Output)
+	SetBuffer(Output)
+	EffectTechnique(FXAAEffect, "Main")
+	CameraViewport(QuadCamera, 0, 0, BufferWidth(Output), BufferHeight(Output))
+	RenderEntity(QuadCamera, PostEffectQuad)
+	HideEntity(PostEffectQuad)
 	Return(True)
 End Function
 

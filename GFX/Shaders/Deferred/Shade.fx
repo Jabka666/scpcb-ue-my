@@ -626,15 +626,32 @@ LightOutput ProcessLight(PS_INPUT input)
 	GetGBuffer(input.ScreenPosition, texCoords, worldPos, diffuse, normal, roughness, metallic);
 	GetLighting(worldPos, normal, diff, lightVec, worldPosN);
 	
+	LightOutput lighting = (LightOutput)0;
+	
+	#ifndef DIRLIGHT
+		#ifndef SCATTERING
+			if (diff <= 0.0005) return lighting;
+		#endif
+	#endif
+	
 	#if defined(DIRLIGHT)
 		diff *= GetDirShadow(worldPosN);
 		color = pLightColor;
-	
 	#elif defined(SPOTLIGHT)
 		float4 spotPos = mul(float4(worldPos, 1.0), SpotMatrix);
-		color = spotPos.w > 0.0 ? pLightColor * Sample2DProjLod0(SpotMap, spotPos).rgb * GetSpotShadow(worldPosN) : 0.0;
+		#ifndef SCATTERING
+			if (spotPos.w <= 0.0) return lighting;
+		#endif
+		float3 spotSample = spotPos.w > 0.0 ? Sample2DProjLod0(SpotMap, spotPos).rgb : 0.0;
+		#ifndef SCATTERING
+			if (dot(spotSample, spotSample) <= 0.0001) return lighting;
+		#endif
+		color = (spotPos.w > 0.0 && dot(spotSample, spotSample) > 0.0001) ? (pLightColor * spotSample * GetSpotShadow(worldPosN)) : 0.0;
 	#else
-		diff *= GetPointShadow(worldPosN);
+		if (diff > 0.0005) diff *= GetPointShadow(worldPosN);
+		#ifndef SCATTERING
+			if (diff <= 0.0005) return lighting;
+		#endif
 		color = pLightColor;
 	#endif
 
@@ -645,7 +662,6 @@ LightOutput ProcessLight(PS_INPUT input)
 	
 	float3 light = CalculatePBRLight(lightVec, color, eyeVector, normal, diffuse * (1.0 - metallic), F0, roughness, LightLength, LightDirection);
 	
-	LightOutput lighting;
 	lighting.Color = float4(light * diff, 1.0f);
 
 	#ifdef DIRLIGHT

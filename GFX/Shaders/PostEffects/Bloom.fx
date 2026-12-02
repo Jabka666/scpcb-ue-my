@@ -8,7 +8,8 @@
 
 #include "..\Deferred\Tools.fx"
 
-#define BLOOM_SAMPLES 8
+#define BLOOM_SAMPLES 5
+static const float BloomWeights[BLOOM_SAMPLES] = { 0.0, 0.35, 0.25, 0.15, 0.08 };
 
 uniform float BloomIntensity = 0.2f;
 uniform float BloomSensitivity = 1.0f;
@@ -67,19 +68,18 @@ float4 CalculateBloom(float2 texcoord, float size, float2 dir)
     const float2 pixelSize = BufferSize * size;
     float offset = BloomSpread * 0.5;
 	float4 blur = 0.0f;
-	float totalWeight = 0.00001f;
 	
+    [unroll]
     for (int i = 1; i < BLOOM_SAMPLES; i++)
     {
 		float2 d = float2(offset * pixelSize.x, offset * pixelSize.y) * dir;
-        float weight = pow(abs(BLOOM_SAMPLES - i), BloomCurve);
+        float weight = BloomWeights[i];
         blur	+= Sample2DLod0(BloomMap, texcoord + d) * weight;
         blur 	+= Sample2DLod0(BloomMap, texcoord - d) * weight;
         offset 	+= BloomSpread;
-        totalWeight += weight;
     }
 
-    return blur / (totalWeight * 2);
+    return blur / 1.66;
 }
 
 float3 ApplySaturation(float3 color, float saturation)
