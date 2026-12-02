@@ -619,30 +619,34 @@ Function UpdateItems%()
 	Local i.Items
 	Local HideDist# = 225.0
 	Local TargetHUDOpacity# = 1.0
+	Local ClosestDist# = 1.44
 	
 	opttimer\ItemsTimer = opttimer\ItemsTimer - fps\Factor[0]
 	If opttimer\ItemsTimer <= 0.0
 		For i.Items = Each Items
 			If (Not i\Picked)
+				i\InFacility = IsInFacility(EntityY(i\Collider))
 				i\Dist = EntityDistanceSquared(Camera, i\Collider)
 				If i\Dist < HideDist And i\InFacility = InFacility
-					If EntityHidden(i\Collider) 
+					If EntityHidden(i\Collider)
 						EntityActivate(i\Collider, False)
 						EntityFreeze(i\Collider, True)
-						i\RaycastTimer = 0.0
+						i\RaycastTimer = 35.0
 						ShowEntity(i\Collider)
 						MoveEntity(i\Collider, 0.0, 0.05, 0.0)
-						i\Nearby = True
 					EndIf
+					i\Nearby = True
 				Else
 					If (Not EntityHidden(i\Collider))
 						EntityFreeze(i\Collider, True)
 						EntityActivate(i\Collider, False)
-						i\RaycastTimer = 0.0
+						i\RaycastTimer = 35.0
 						HideEntity(i\Collider)
-						i\Nearby = False
 					EndIf
+					i\Nearby = False
 				EndIf
+			Else
+				i\Nearby = False
 			EndIf
 		Next
 		opttimer\ItemsTimer = 35.0
@@ -650,26 +654,43 @@ Function UpdateItems%()
 	
 	ClosestItem = Null
 	For i.Items = Each Items
-		i\Dropped = 0
-		i\InFacility = IsInFacility(EntityY(i\Collider))
-		
 		If i\Nearby And (Not i\Picked)
-			If i\Dist < 1.44 And (ClosestItem = Null Lor i\Dist < EntityDistanceSquared(Camera, ClosestItem\Collider))
+			i\Dropped = 0
+			
+			Local IsFreezed% = EntityIsFreezed(i\Collider)
+			
+			If (Not IsFreezed)
+				Local PosY# = EntityY(i\Collider, True)
+				
+				i\InFacility = IsInFacility(PosY)
+				If PosY < -60.0
+					RemoveItem(i)
+					Continue
+				EndIf
+			EndIf
+			
+			If i\Dist < 1.44
 				If EntityInView(i\OBJ, Camera)
 					If opt\DirectSight
 						TargetHUDOpacity = 0.0
 						EntityPickMode(i\Collider, True)
-						If EntityPick(Camera, 1.0) = i\Collider Then ClosestItem = i
+						If EntityPick(Camera, 1.0) = i\Collider
+							ClosestItem = i
+							ClosestDist = i\Dist
+						EndIf
 						EntityPickMode(i\Collider, False)
 					Else
-						If EntityVisible(GetDummyPivot(EntityX(i\Collider, True), EntityY(i\Collider, True) + 0.05, EntityZ(i\Collider, True), True), Camera) Then ClosestItem = i
+						If EntityVisible(GetDummyPivot(EntityX(i\Collider, True), EntityY(i\Collider, True) + 0.05, EntityZ(i\Collider, True), True), Camera)
+							ClosestItem = i
+							ClosestDist = i\Dist
+						EndIf
 					EndIf
 				EndIf
 			EndIf
 			
-			i\RaycastTimer = i\RaycastTimer - fps\Factor[0]
-			If i\RaycastTimer <= 0.0
-				If EntityIsFreezed(i\Collider)
+			If i\RaycastTimer > 0.0
+				i\RaycastTimer = i\RaycastTimer - fps\Factor[0]
+				If i\RaycastTimer <= 0.0 And IsFreezed
 					If LinePick(EntityX(i\Collider, True), EntityY(i\Collider, True), EntityZ(i\Collider, True), 0.0, -10.0, 0.0)
 						; ~ Allow item to fall
 						EntityActivate(i\Collider, True)
@@ -680,10 +701,9 @@ Function UpdateItems%()
 						EntityFreeze(i\Collider, True)
 					EndIf
 				EndIf
-				i\RaycastTimer = 35.0
 			EndIf
 			
-			If i\Dist < 4.0 And i\ImpactTimeout < MilliSecs() And EntityIsActive(i\Collider)
+			If i\Dist < 4.0 And (Not IsFreezed) And i\ImpactTimeout < MilliSecs() And EntityIsActive(i\Collider)
 				Local CollisionsCount% = CountCollisions(i\Collider)
 				Local j%
 				
@@ -712,10 +732,6 @@ Function UpdateItems%()
 					RemoveItem(i)
 					Continue
 				EndIf
-			EndIf
-			If EntityY(i\Collider, True) < -60.0
-				RemoveItem(i)
-				Continue
 			EndIf
 		EndIf
 	Next
@@ -2947,3 +2963,6 @@ Function CreateRandomBattery.Items(x#, y#, z#)
 	EndIf
 	Return(CreateItem(BatteryName, BatteryID, x, y, z))
 End Function
+
+;~IDEal Editor Parameters:
+;~C#Blitz3D TSS
