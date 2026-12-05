@@ -8474,6 +8474,13 @@ Function UpdateOmegaCountdown%()
 		Return
 	EndIf
 	
+	Local RoomID% = PlayerRoom\RoomTemplate\RoomID
+	Local InOtherDimension% = (RoomID = r_dimension_106 Or RoomID = r_dimension_1499 Or (forest_event <> Null And forest_event\room = PlayerRoom And forest_event\EventState = 1.0))
+	If InOtherDimension And OmegaAnnouncementStream <> 0
+		StopStream_Strict(OmegaAnnouncementStream)
+		OmegaAnnouncementStream = 0
+	EndIf
+	
 	Local Paused% = (GamePaused Or IsOmegaCountdownStopped() Or (QuickLoadPercent >= 0 And QuickLoadPercent < 100))
 	If OmegaAnnouncementStream <> 0
 		If Paused <> OmegaAnnouncementPaused Then SetStreamPaused_Strict(OmegaAnnouncementStream, Paused)
@@ -8515,7 +8522,7 @@ Function UpdateOmegaCountdown%()
 			Kill(False, False)
 	End Select
 	
-	If Announcement <> ""
+	If Announcement <> "" And (Not InOtherDimension)
 		StopStream_Strict(OmegaAnnouncementStream)
 		OmegaAnnouncementStream = StreamSound_Strict("SFX\Alarm\Omega_" + Announcement + ".ogg", opt\VoiceVolume * opt\MasterVolume)
 	EndIf
