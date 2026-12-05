@@ -3880,7 +3880,7 @@ Function InitNewGame%()
 			TFormPoint(3584.0, 580.0, 3096.0, r\OBJ, 0)
 			PositionEntity(me\Collider, TFormedX(), TFormedY(), TFormedZ())
 			PlayerRoom = r
-			If ActiveChallenge <> Challenge_One_Slot
+			If ActiveChallenge <> Challenge_One_Slot And ActiveChallenge <> Challenge_Keycards_Only
 				it.Items = CreateItem("Class D Orientation Leaflet", it_paper, 0.0, 0.0, 0.0)
 				PickItem(it, False)
 
@@ -3893,6 +3893,25 @@ Function InitNewGame%()
 			PlayerRoom = r
 		EndIf
 	Next
+	
+	If ActiveChallenge = Challenge_Keycards_Only
+		RemoveFilteredChallengeItems()
+		Local HasSCP860% = False
+		For it.Items = Each Items
+			If it\ItemTemplate\ID = it_scp860
+				HasSCP860 = True
+				Exit
+			EndIf
+		Next
+		If Not HasSCP860
+			If GameIntroEnabled
+				TFormPoint(-3934.0, 170.0, 8.0, PlayerRoom\OBJ, 0)
+			Else
+				TFormPoint(3648.0, 580.0, 3096.0, PlayerRoom\OBJ, 0)
+			EndIf
+			CreateItem("SCP-860", it_scp860, TFormedX(), TFormedY(), TFormedZ())
+		EndIf
+	EndIf
 	
 	For rt.RoomTemplates = Each RoomTemplates
 		FreeEntity(rt\OBJ) : rt\OBJ = 0

@@ -28,6 +28,7 @@ Function SaveGame%(File$)
 	Local x%, y%, i%, Temp%
 	
 	GameSaved = True
+	RemoveFilteredChallengeItems()
 	
 	WriteString(f, CurrentTime())
 	WriteString(f, CurrentDate())
@@ -1393,7 +1394,7 @@ Function LoadGame%(File$)
 		
 		Local Alpha# = ReadFloat(f)
 		
-		it.Items = CreateItem(IttName, ID, x, y, z, Red, Green, Blue, Alpha)
+		it.Items = CreateItem(IttName, ID, x, y, z, Red, Green, Blue, Alpha, 0, True)
 		it\Name = Name
 		it\DisplayName = DisplayName
 		
@@ -2489,7 +2490,7 @@ Function LoadGameQuick%(File$)
 		
 		Local Alpha# = ReadFloat(f)
 		
-		it.Items = CreateItem(IttName, ID, x, y, z, Red, Green, Blue, Alpha)
+		it.Items = CreateItem(IttName, ID, x, y, z, Red, Green, Blue, Alpha, 0, True)
 		it\Name = Name
 		it\DisplayName = DisplayName
 		

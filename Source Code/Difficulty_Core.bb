@@ -73,6 +73,7 @@ Const Challenge_Count% = 5
 Const Challenge_No_Running% = 1
 Const Challenge_30_Minutes% = 2
 Const Challenge_One_Slot% = 3
+Const Challenge_Keycards_Only% = 5
 Global ActiveChallenge%, GameIntroEnabled%
 Global ChallengeRunDifficulty.Difficulty = CreateDifficulty(difficulties[DIFFICULTY_ESOTERIC]\Name, "", False, 10, DIFFICULTY_SAVE_TYPE_SAVE_ANYWHERE, DIFFICULTY_FACTOR_EASY, 0, 0, 0, True)
 Global DifficultyBeforeChallenge.Difficulty

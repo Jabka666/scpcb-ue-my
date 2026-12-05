@@ -1,6 +1,7 @@
 Global ItemAmount%, MaxItemAmount%
 
 Global LastItemID%
+Global HasFilteredChallengeItems%, RefiningItems%
 
 Type ItemTemplates
 	Field DisplayName$
@@ -375,6 +376,7 @@ Type Items
 	Field RaycastTimer#
 	Field ImpactTimeout%
 	Field InFacility%
+	Field FilteredByChallenge%
 End Type
 
 Dim Inventory.Items(0)
@@ -385,7 +387,7 @@ Global DocumentOpenedWhilePaused% = False
 Global ClosestItem.Items
 Global OtherOpen.Items = Null
 
-Function CreateItem.Items(Name$, ID%, x#, y#, z#, R% = 0, G% = 0, B% = 0, Alpha# = 1.0, InvSlots% = 0)
+Function CreateItem.Items(Name$, ID%, x#, y#, z#, R% = 0, G% = 0, B% = 0, Alpha# = 1.0, InvSlots% = 0, RestoringSave% = False)
 	CatchErrors("CreateItem.Items(" + Name + ", " + ID + ", " + x + ", " + y + ", " + z + ", " + R + ", " + G + ", " + B + ", " + Alpha + ", " + InvSlots + ")")
 	
 	Local i.Items
@@ -528,6 +530,15 @@ Function CreateItem.Items(Name$, ID%, x#, y#, z#, R% = 0, G% = 0, B% = 0, Alpha#
 	i\ID = LastItemID + 1
 	LastItemID = i\ID
 	
+	If ActiveChallenge = Challenge_Keycards_Only And (Not RefiningItems) And (Not RestoringSave)
+		If (ID < it_key0 Or ID > it_keyomni) And ID <> it_scp860
+			i\FilteredByChallenge = True
+			HasFilteredChallengeItems = True
+			EntityFreeze(i\Collider, True)
+			HideEntity(i\Collider)
+		EndIf
+	EndIf
+	
 	CatchErrors("Uncaught: CreateItem.Items(" + Name + ", " + ID + ", " + x + ", " + y + ", " + z + ", " + R + ", " + G + ", " + B + ", " + Alpha + ", " + InvSlots + ")")
 	
 	Return(i)
@@ -558,6 +569,39 @@ Function RemoveItem%(i.Items)
 	Delete(i)
 	
 	CatchErrors("Uncaught: RemoveItem()")
+End Function
+
+Function RemoveFilteredChallengeItems%()
+	If Not HasFilteredChallengeItems Then Return
+	
+	Local Container.Items, Content.Items, it.Items, i%
+	For Container.Items = Each Items
+		For i = 0 To Container\InvSlots - 1
+			Content = Container\SecondInv[i]
+			If Content <> Null
+				If Content\FilteredByChallenge
+					Container\SecondInv[i] = Null
+				ElseIf Container\FilteredByChallenge
+					Container\SecondInv[i] = Null
+					PositionEntity(Content\Collider, EntityX(Container\Collider, True), EntityY(Container\Collider, True) + 0.05, EntityZ(Container\Collider, True), True)
+					ResetEntity(Content\Collider)
+					Content\Picked = False
+					Content\Dropped = 0
+					Content\Nearby = False
+					HideEntity(Content\Collider)
+				EndIf
+			EndIf
+		Next
+	Next
+	
+	For it.Items = Each Items
+		If it\FilteredByChallenge
+			If OtherOpen = it Then OtherOpen = Null
+			If ClosestItem = it Then ClosestItem = Null
+			RemoveItem(it)
+		EndIf
+	Next
+	HasFilteredChallengeItems = False
 End Function
 
 Function RemoveWearableItems%(item.Items)
@@ -615,6 +659,7 @@ End Function
 
 Function UpdateItems%()
 	CatchErrors("UpdateItems()")
+	RemoveFilteredChallengeItems()
 	
 	Local i.Items
 	Local HideDist# = 225.0
@@ -791,6 +836,8 @@ Function UpdateNearbyItems%(it.Items)
 End Function
 
 Function PickItem%(item.Items, PlayPickUpSound% = True)
+	If item = Null Then Return
+	If item\FilteredByChallenge Then Return
 	If MenuOpen Lor ConsoleOpen Lor I_294\Using Lor d_I\SelectedDoor <> Null Lor SelectedScreen <> Null Lor me\Terminated Lor me\Playable <> 2 Then Return
 	
 	CatchErrors("PickItem()")
@@ -1164,7 +1211,7 @@ Function FindNearbyItemForCombine.Items(item.Items, x#, z#)
 	Local Dist# = 185.0 * RoomScale
 	
 	For it.Items = Each Items
-		If it <> item And it\Collider <> 0 And (Not it\Picked)
+		If it <> item And it\Collider <> 0 And (Not it\Picked) And (Not it\FilteredByChallenge)
 			Local ItemX# = EntityX(it\Collider, True)
 			Local ItemZ# = EntityZ(it\Collider, True)
 			
@@ -1181,6 +1228,7 @@ Function FindNearbyItemForCombine.Items(item.Items, x#, z#)
 End Function
 
 Function Use914%(item.Items, Setting%, x#, y#, z#)
+	RefiningItems = True
 	me\RefinedItems = me\RefinedItems + 1
 	
 	Local it.Items, it2.Items, n.NPCs, r.Rooms
@@ -2830,6 +2878,7 @@ Function Use914%(item.Items, Setting%, x#, y#, z#)
 		PositionEntity(item\Collider, x, y, z)
 		ResetEntity(item\Collider)
 	EndIf
+	RefiningItems = False
 End Function
 
 ; ~ Made a function for SCP-1123 so we don't have to use duplicate code (since picking it up and using it does the same thing)

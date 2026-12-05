@@ -907,6 +907,8 @@ Function UpdateEvent_Cont1_173_Intro%(e.Events)
 						EndIf
 						CameraPitch = 0.0
 						RotateEntity(me\Collider, 0.0, EntityYaw(Camera), 0.0)
+					ElseIf e\EventState2 < 50.0 And ActiveChallenge = Challenge_Keycards_Only
+						e\EventState2 = 50.0
 					ElseIf e\EventState2 < 30.0
 						If Inventory(0) <> Null
 							e\EventState2 = 30.0
@@ -1204,19 +1206,21 @@ Function UpdateEvent_Cont1_173_Intro%(e.Events)
 							AnimateNPC(e\room\NPC[3], 483.0, 607.0, 0.2)
 							If EntityDistanceSquared(me\Collider, e\room\NPC[3]\Collider) < 2.25
 								If EntityInView(e\room\NPC[3]\OBJ, Camera)
-									HandEntity = e\room\NPC[3]\OBJ
-									If mo\MouseHit1
-										If ActiveChallenge = Challenge_One_Slot
-											Local Brief.Items = CreateItem("Testing Brief", it_paper, EntityX(me\Collider), EntityY(me\Collider), EntityZ(me\Collider))
-											PickItem(Brief)
-											If Brief\Picked
-												SelectedItem = Brief
+									If ActiveChallenge <> Challenge_Keycards_Only Then HandEntity = e\room\NPC[3]\OBJ
+									If mo\MouseHit1 Or ActiveChallenge = Challenge_Keycards_Only
+										If ActiveChallenge <> Challenge_Keycards_Only
+											If ActiveChallenge = Challenge_One_Slot
+												Local Brief.Items = CreateItem("Testing Brief", it_paper, EntityX(me\Collider), EntityY(me\Collider), EntityZ(me\Collider))
+												PickItem(Brief)
+												If Brief\Picked
+													SelectedItem = Brief
+												Else
+													DropItem(Brief, False, False)
+												EndIf
 											Else
-												DropItem(Brief, False, False)
+												SelectedItem = CreateItem("Testing Brief", it_paper, 0.0, 0.0, 0.0)
+												PickItem(SelectedItem)
 											EndIf
-										Else
-											SelectedItem = CreateItem("Testing Brief", it_paper, 0.0, 0.0, 0.0)
-											PickItem(SelectedItem)
 										EndIf
 										
 										FreeSound_Strict(e\room\NPC[3]\Sound) : e\room\NPC[3]\Sound = 0
@@ -2237,7 +2241,7 @@ Function UpdateEvent_Cont1_914%(e.Events)
 				Local OutputPosZ# = EntityZ(e\room\Objects[3], True)
 				
 				For it.Items = Each Items
-					If it\Collider <> 0 And (Not it\Picked)
+					If it\Collider <> 0 And (Not it\Picked) And (Not it\FilteredByChallenge)
 						TFormPoint(EntityX(it\Collider), EntityY(it\Collider), EntityZ(it\Collider), 0, e\room\OBJ)
 						If IsEqual(TFormedX(), LimitX, BoxBoundX) And IsEqual(TFormedY(), LimitY, BoxBoundY) And IsEqual(TFormedZ(), LimitZ, BoxBoundZ) Then Use914(it, Setting, OutputPosX, OutputPosY, OutputPosZ)
 					EndIf
@@ -3579,7 +3583,7 @@ Function UpdateEvent_Cont2_1123%(e.Events)
 				;[Block]
 				e\EventState2 += fps\Factor[0]
 				
-				If ClosestItem = skull_event_leaflet And mo\MouseHit1
+				If skull_event_leaflet <> Null And ClosestItem = skull_event_leaflet And mo\MouseHit1
 					PickItem(skull_event_leaflet)
 					SelectedItem = skull_event_leaflet
 				EndIf
