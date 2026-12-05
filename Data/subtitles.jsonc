@@ -4351,5 +4351,169 @@
 			"delay": 51.84,
 			"color": "announcement"
 		}
+	],
+	"SFX\\Room\\TapeRecorder\\seminar.ogg": [
+		{
+			"text": "So you've all been selected to be doctors for the Foundation.",
+			"delay": 0.49,
+			"length": 2.98,
+			"color": "announcement"
+		},
+		{
+			"text": "Heads of your fields and all of that.",
+			"delay": 3.56,
+			"length": 1.37,
+			"color": "announcement"
+		},
+		{
+			"text": "Well, I'm here to tell you that none of that matters.",
+			"delay": 4.98,
+			"length": 1.85,
+			"color": "announcement"
+		},
+		{
+			"text": "Here, you're just one of the rest.",
+			"delay": 7.07,
+			"length": 1.22,
+			"color": "announcement"
+		},
+		{
+			"text": "We have on staff over nine hundred and seventy-four doctors",
+			"delay": 8.58,
+			"length": 2.4,
+			"color": "announcement"
+		},
+		{
+			"text": "among the eight primary sites alone.",
+			"delay": 10.98,
+			"length": 1.44,
+			"color": "announcement"
+		},
+		{
+			"text": "Why so many? They're necessary.",
+			"delay": 12.89,
+			"length": 1.59,
+			"color": "announcement"
+		},
+		{
+			"text": "The Foundation racks up a body count like it's going out of style,",
+			"delay": 14.79,
+			"length": 2.59,
+			"color": "announcement"
+		},
+		{
+			"text": "and it's your job to get that number as close to zero as you can,",
+			"delay": 17.71,
+			"length": 2.12,
+			"color": "announcement"
+		},
+		{
+			"text": "while not getting yourself wiped off this rock.",
+			"delay": 19.89,
+			"length": 2.37,
+			"color": "announcement"
+		},
+		{
+			"text": "My name? Doctor Christopher Zartion, MD.",
+			"delay": 22.68,
+			"length": 2.51,
+			"color": "announcement"
+		},
+		{
+			"text": "Yes, I know you've all got your MDs, and probably a few PhDs.",
+			"delay": 25.39,
+			"length": 2.99,
+			"color": "announcement"
+		},
+		{
+			"text": "You're all world-renowned surgeons and pathologists, et cetera.",
+			"delay": 28.78,
+			"length": 2.34,
+			"color": "announcement"
+		},
+		{
+			"text": "I don't care, and neither do your superiors.",
+			"delay": 31.16,
+			"length": 2.27,
+			"color": "announcement"
+		},
+		{
+			"text": "You're here to do a job, and to be honest, it's going to suck.",
+			"delay": 33.76,
+			"length": 3.36,
+			"color": "announcement"
+		},
+		{
+			"text": "The good news? The forefront of medicine?",
+			"delay": 37.65,
+			"length": 2.03,
+			"color": "announcement"
+		},
+		{
+			"text": "It's here. Right here.",
+			"delay": 39.98,
+			"length": 1.73,
+			"color": "announcement"
+		},
+		{
+			"text": "This is the place where you'll work on superviruses,",
+			"delay": 42.2,
+			"length": 2.57,
+			"color": "announcement"
+		},
+		{
+			"text": "strains of staphylococcus that would make your head explode,",
+			"delay": 44.77,
+			"length": 2.55,
+			"color": "announcement"
+		},
+		{
+			"text": "and viruses and bacteria which you'd never heard of before.",
+			"delay": 47.48,
+			"length": 2.86,
+			"color": "announcement"
+		},
+		{
+			"text": "We work with technologies and methods of treatment",
+			"delay": 50.95,
+			"length": 2.06,
+			"color": "announcement"
+		},
+		{
+			"text": "that are deemed too dangerous, and too experimental.",
+			"delay": 53.01,
+			"length": 2.24,
+			"color": "announcement"
+		},
+		{
+			"text": "If you think you can't handle that, I suggest you leave now.",
+			"delay": 55.76,
+			"length": 2.55,
+			"color": "announcement"
+		},
+		{
+			"text": "What? Hey -  What are you doing?!",
+			"delay": 58.72,
+			"length": 1.47,
+			"color": "announcement"
+		},
+		{
+			"text": "Sit back down. That was a joke.",
+			"delay": 60.56,
+			"length": 1.37,
+			"color": "announcement"
+		},
+		{
+			"text": "This isn't voluntary.",
+			"delay": 61.93,
+			"length": 1.03,
+			"color": "announcement"
+		},
+		{
+			"text": "(Hissing)",
+			"delay": 62.96,
+			"length": 1.14,
+			"color": "announcement"
+		}
 	]
 }
