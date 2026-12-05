@@ -2993,7 +2993,7 @@ End Function
 
 Function CreateHintMsg%(Txt$, Sec# = 6.0, Tutorial% = False)
 	If ShouldDisableHUD Then Return
-	If Tutorial And (Not opt\IntroEnabled) Then Return
+	If Tutorial And (Not GameIntroEnabled) Then Return
 	
 	msg\HintTxt = Txt
 	msg\HintTimer = 70.0 * Sec
@@ -3275,7 +3275,7 @@ Function UpdateMoving%()
 	
 	Local Temp#
 	
-	If (Not me\Terminated) And (Not chs\NoClip) And (KeyDown(key\SPRINT) And (Not InvOpen) And OtherOpen = Null)
+	If (Not me\Terminated) And (Not chs\NoClip) And ((ActiveChallenge <> Challenge_No_Running And KeyDown(key\SPRINT)) And (Not InvOpen) And OtherOpen = Null)
 		If me\Stamina < 5.0
 			If (Not ChannelPlaying(BreathCHN))
 				Temp3 = 0
@@ -3308,7 +3308,7 @@ Function UpdateMoving%()
 		If (Not chs\NoClip)
 			If me\Playable = 2 And me\FallTimer >= 0.0 And (Not me\Terminated)
 				If (KeyDown(key\MOVEMENT_DOWN) Xor KeyDown(key\MOVEMENT_UP)) Lor (KeyDown(key\MOVEMENT_RIGHT) Xor KeyDown(key\MOVEMENT_LEFT)) Lor me\ForceMove > 0.0 
-					If (Not me\Crouch) And (Not me\Zombie) And (KeyDown(key\SPRINT) And (Not InvOpen) And OtherOpen = Null) And me\Stamina > 0.0
+					If (Not me\Crouch) And (Not me\Zombie) And ((ActiveChallenge <> Challenge_No_Running And KeyDown(key\SPRINT)) And (Not InvOpen) And OtherOpen = Null) And me\Stamina > 0.0
 						me\Stamina = me\Stamina - (fps\Factor[0] * (0.28 + (0.28 * (I_966\HasInsomnia + ((me\EyeIrritation > 70.0) * 0.5)))) * me\StaminaEffect)
 						If me\Stamina <= 0.0 Then me\Stamina = -20.0
 						Sprint = 2.5
@@ -3337,7 +3337,7 @@ Function UpdateMoving%()
 				If KeyHit(key\CROUCH) And (Not me\Zombie) And me\Bloodloss =< 60.0 And I_427\Timer < 70.0 * 390.0 And (SelectedItem = Null Lor (SelectedItem\ItemTemplate\ID <> it_firstaid And SelectedItem\ItemTemplate\ID <> it_finefirstaid And SelectedItem\ItemTemplate\ID <> it_firstaid2)) Then SetCrouch((Not me\Crouch))
 			EndIf
 		Else
-			If (KeyDown(key\SPRINT) And (Not InvOpen) And OtherOpen = Null)
+			If ((ActiveChallenge <> Challenge_No_Running And KeyDown(key\SPRINT)) And (Not InvOpen) And OtherOpen = Null)
 				Sprint = 2.5
 			ElseIf KeyDown(key\CROUCH)
 				Sprint = 0.5
@@ -7278,28 +7278,30 @@ Function RenderHUD%()
 	
 	Color(255, 255, 255)
 	y -= ySpace
-	If me\Stamina <= 25.0
-		RenderBar(t\ImageID[3], x, y, Width, Height, me\Stamina, 100.0, 50, 0, 0)
-	Else
-		RenderBar(t\ImageID[2], x, y, Width, Height, me\Stamina, 100.0, 50, 50, 50)
+	If ActiveChallenge <> Challenge_No_Running
+		If me\Stamina <= 25.0
+			RenderBar(t\ImageID[3], x, y, Width, Height, me\Stamina, 100.0, 50, 0, 0)
+		Else
+			RenderBar(t\ImageID[2], x, y, Width, Height, me\Stamina, 100.0, 50, 50, 50)
+		EndIf
+		If (PlayerRoom\RoomTemplate\RoomID = r_dimension_106 And PD_event\EventState2 <> PD_FakeTunnelRoom) Lor me\Injuries >= 1.5 Lor me\StaminaEffect > 1.0 Lor me\StaminaMax < 100.0 Lor I_1025\State[0] > 0.0 Lor I_966\HasInsomnia > 0.0 Lor me\EyeIrritation > 70.0
+			Color(200, 0, 0)
+			Rect(x - IconColoredRectSpaceX, y - IconColoredRectSpaceY, IconColoredRectSize, IconColoredRectSize)
+		ElseIf chs\InfiniteStamina Lor me\StaminaEffect < 1.0 Lor wi\GasMask >= 3 Lor I_1499\Using = 2 Lor wi\HazmatSuit >= 3 Lor (I_1025\FineState[2] > 15.0 And I_1025\FineState[2] < 75.0)
+			Color(0, 200, 0)
+			Rect(x - IconColoredRectSpaceX, y - IconColoredRectSpaceY, IconColoredRectSize, IconColoredRectSize)
+		EndIf
+		Color(255, 255, 255)
+		Rect(x - IconRectSpace, y, IconRectSize, IconRectSize, False)
+		If me\Crouch
+			WalkIconID = 2
+		ElseIf (KeyDown(key\SPRINT) And (Not InvOpen) And OtherOpen = Null) And me\CurrSpeed > 0.0 And (Not chs\NoClip) And me\Stamina > 0.0
+			WalkIconID = 1
+		Else
+			WalkIconID = 0
+		EndIf
+		DrawBlock(t\IconID[WalkIconID], x - IconSpace, y + 1)
 	EndIf
-	If (PlayerRoom\RoomTemplate\RoomID = r_dimension_106 And PD_event\EventState2 <> PD_FakeTunnelRoom) Lor me\Injuries >= 1.5 Lor me\StaminaEffect > 1.0 Lor me\StaminaMax < 100.0 Lor I_1025\State[0] > 0.0 Lor I_966\HasInsomnia > 0.0 Lor me\EyeIrritation > 70.0
-		Color(200, 0, 0)
-		Rect(x - IconColoredRectSpaceX, y - IconColoredRectSpaceY, IconColoredRectSize, IconColoredRectSize)
-	ElseIf chs\InfiniteStamina Lor me\StaminaEffect < 1.0 Lor wi\GasMask >= 3 Lor I_1499\Using = 2 Lor wi\HazmatSuit >= 3 Lor (I_1025\FineState[2] > 15.0 And I_1025\FineState[2] < 75.0)
-		Color(0, 200, 0)
-		Rect(x - IconColoredRectSpaceX, y - IconColoredRectSpaceY, IconColoredRectSize, IconColoredRectSize)
-	EndIf
-	Color(255, 255, 255)
-	Rect(x - IconRectSpace, y, IconRectSize, IconRectSize, False)
-	If me\Crouch
-		WalkIconID = 2
-	ElseIf (KeyDown(key\SPRINT) And (Not InvOpen) And OtherOpen = Null) And me\CurrSpeed > 0.0 And (Not chs\NoClip) And me\Stamina > 0.0
-		WalkIconID = 1
-	Else
-		WalkIconID = 0
-	EndIf
-	DrawBlock(t\IconID[WalkIconID], x - IconSpace, y + 1)
 	
 	Color(255, 255, 255)
 	y -= ySpace
@@ -9519,7 +9521,7 @@ Function Update1025%()
 				Case 2 ; ~ Cancer of the lungs
 					;[Block]
 					UpdateCough(800)
-					If me\CurrSpeed > 0.0 And KeyDown(key\SPRINT) Then me\Stamina = me\Stamina - (fps\Factor[0] * 0.28)
+					If me\CurrSpeed > 0.0 And (ActiveChallenge <> Challenge_No_Running And KeyDown(key\SPRINT)) Then me\Stamina = me\Stamina - (fps\Factor[0] * 0.28)
 					;[End Block]
 				Case 3 ; ~ Appendicitis
 					;[Block]

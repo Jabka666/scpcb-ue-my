@@ -67,3 +67,24 @@ difficulties[DIFFICULTY_ESOTERIC] = CreateDifficulty(GetLocalString("menu", "new
 ;[End Block]
 
 SelectedDifficulty = difficulties[(Not opt\DebugMode)] ; ~ NOTICE: Const DIFFICULTY_SAFE% = 0 and Const DIFFICULTY_EUCLID% = 1
+
+
+Const Challenge_Count% = 5
+Const Challenge_No_Running% = 1
+Global ActiveChallenge%, GameIntroEnabled%
+Global ChallengeRunDifficulty.Difficulty = CreateDifficulty(difficulties[DIFFICULTY_ESOTERIC]\Name, "", False, 10, DIFFICULTY_SAVE_TYPE_SAVE_ANYWHERE, DIFFICULTY_FACTOR_EASY, 0, 0, 0, True)
+Global DifficultyBeforeChallenge.Difficulty
+
+Function ChallengeName$(Challenge%)
+	Return(GetLocalString("menu", "challenge." + Challenge))
+End Function
+
+Function SetActiveChallenge%(Challenge%)
+	If ActiveChallenge = 0 And Challenge <> 0
+		DifficultyBeforeChallenge = SelectedDifficulty
+	ElseIf ActiveChallenge <> 0 And Challenge = 0
+		SelectedDifficulty = DifficultyBeforeChallenge
+		DifficultyBeforeChallenge = Null
+	EndIf
+	ActiveChallenge = Challenge
+End Function

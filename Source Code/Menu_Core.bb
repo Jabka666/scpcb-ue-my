@@ -13,11 +13,12 @@ End Type
 
 Global mm.MainMenu
 
-Const Challenge_Count% = 5
 Const Challenge_Icon_Size% = 48
 Const Challenge_Icon_Inset% = 4
 Const Challenge_Row_Y% = 16
 Const Challenge_Row_Step% = 54
+Global ChallengeProgressFile$ = AppDataPath + "\scpcb-ue\Data\challenges.ini"
+Global CompletedChallenges%[Challenge_Count + 1]
 
 Type MainMenuAssets
 	Field ChallengeIcon%[Challenge_Count + 1]
@@ -59,6 +60,7 @@ Function InitMainMenuAssets%()
 	mma\ChallengeIcon[5] = LoadImage_Strict("GFX\Menu\Challenges\keycards-only.png")
 	Local IconScale# = (Challenge_Icon_Size - 2 * Challenge_Icon_Inset) * MenuScale
 	For i = 1 To Challenge_Count
+		CompletedChallenges[i] = IniGetInt(ChallengeProgressFile, "Completed", Str(i))
 		mma\ChallengeIcon[i] = ResizeImageEx(mma\ChallengeIcon[i], IconScale / ImageWidth(mma\ChallengeIcon[i]), IconScale / ImageHeight(mma\ChallengeIcon[i]))
 	Next
 	
@@ -79,6 +81,7 @@ Function DeInitMainMenuAssets%()
 	FreeImage(mma\SECURE_CONTAIN_PROTECT) : mma\SECURE_CONTAIN_PROTECT = 0
 	FreeImage(mma\SCP173) : mma\SCP173 = 0
 	Delete(mma) : mma = Null
+	If mm\ChallengeDifficulty <> Null Then Delete(mm\ChallengeDifficulty)
 	Delete(mm) : mm = Null
 End Function
 
@@ -273,8 +276,8 @@ Function UpdateMainMenu%()
 						For i = 1 To Challenge_Count
 							Local ChallengeY% = y + (Challenge_Row_Y + Challenge_Row_Step * (i - 1)) * MenuScale
 							Local IconClicked% = UpdateMenuButton(x + 20 * MenuScale, ChallengeY, Challenge_Icon_Size * MenuScale, Challenge_Icon_Size * MenuScale, "")
-							If UpdateMenuButton(x + 78 * MenuScale, ChallengeY, Width - 98 * MenuScale, Challenge_Icon_Size * MenuScale, GetLocalString("menu", "challenge." + i)) Or IconClicked
-								PrepareNewGameMenu(False)
+							If UpdateMenuButton(x + 78 * MenuScale, ChallengeY, Width - 98 * MenuScale, Challenge_Icon_Size * MenuScale, ChallengeName(i)) Or IconClicked
+								PrepareNewGameMenu(i = Challenge_No_Running)
 								Local Preset.Difficulty = difficulties[DIFFICULTY_ESOTERIC]
 								mm\ChallengeDifficulty = CreateDifficulty("", "", Preset\AggressiveNPCs, Preset\InventorySlots, Preset\SaveType, Preset\OtherFactors, 0, 0, 0, True)
 								If i = Challenge_One_Slot Then mm\ChallengeDifficulty\InventorySlots = 1
@@ -368,7 +371,7 @@ Function UpdateMainMenu%()
 							mm\MainMenuTab = MainMenuTab_Load_Map
 						EndIf
 						
-						If UpdateMenuButton(x + 420 * MenuScale, y + Height + 20 * MenuScale, 160 * MenuScale, 75 * MenuScale, GetLocalString("menu", "start"), Font_Default, False, (mm\SelectedChallenge <> 0))
+						If UpdateMenuButton(x + 420 * MenuScale, y + Height + 20 * MenuScale, 160 * MenuScale, 75 * MenuScale, GetLocalString("menu", "start"), Font_Default, False, (mm\SelectedChallenge <> 0 And mm\SelectedChallenge <> Challenge_No_Running))
 							If CurrSave\Name = "" Then CurrSave\Name = ConvertToANSI(GetLocalString("save", "untitled"))
 							CurrSave\Name = Trim(CurrSave\Name)
 							
@@ -400,9 +403,19 @@ Function UpdateMainMenu%()
 							
 							If SameFound = 2 Then CurrSave\Name = CurrSave\Name + " (" + LowestPossible + ")"
 							
+							SetActiveChallenge(mm\SelectedChallenge)
+							GameIntroEnabled = opt\IntroEnabled
+							If ActiveChallenge <> 0
+								GameIntroEnabled = mm\ChallengeIntroEnabled
+								ChallengeRunDifficulty\AggressiveNPCs = mm\ChallengeDifficulty\AggressiveNPCs
+								ChallengeRunDifficulty\SaveType = mm\ChallengeDifficulty\SaveType
+								ChallengeRunDifficulty\InventorySlots = mm\ChallengeDifficulty\InventorySlots
+								ChallengeRunDifficulty\OtherFactors = mm\ChallengeDifficulty\OtherFactors
+								SelectedDifficulty = ChallengeRunDifficulty
+							Else
+								IniWriteInt(OptionFile, "Global", "Enable Intro", opt\IntroEnabled)
+							EndIf
 							InitNewGame()
-							
-							IniWriteInt(OptionFile, "Global", "Enable Intro", opt\IntroEnabled)
 							
 							ShouldDeleteGadgets = True
 							MainMenuOpen = False
@@ -1093,7 +1106,7 @@ Function RenderMainMenu%()
 			Case MainMenuTab_New_Game
 				;[Block]
 				If mm\SelectedChallenge <> 0
-					TempStr = GetLocalString("menu", "challenge." + mm\SelectedChallenge)
+					TempStr = ChallengeName(mm\SelectedChallenge)
 				Else
 					TempStr = GetLocalString("menu", "new")
 				EndIf
@@ -1141,12 +1154,22 @@ Function RenderMainMenu%()
 		If mm\MainMenuTab < MainMenuTab_Options_Graphics Or mm\MainMenuTab = MainMenuTab_Challenges
 			Select mm\MainMenuTab
 				Case MainMenuTab_Challenges
-					RenderFrame(x, y, Width, 390 * MenuScale)
+					RenderFrame(x, y, Width, 420 * MenuScale)
 					SetFontEx(fo\FontID[Font_Default])
 					For i = 1 To Challenge_Count
-						If MouseOn(x + 20 * MenuScale, y + (Challenge_Row_Y + Challenge_Row_Step * (i - 1)) * MenuScale, Width - 40 * MenuScale, Challenge_Icon_Size * MenuScale)
-							RenderFrame(x + 20 * MenuScale, y + 290 * MenuScale, Width - 40 * MenuScale, 80 * MenuScale)
-							RowText(GetLocalString("menu", "challenge." + i + ".description"), x + 34 * MenuScale, y + 303 * MenuScale, Width - 68 * MenuScale, 56 * MenuScale)
+						Local RowY% = y + (Challenge_Row_Y + Challenge_Row_Step * (i - 1)) * MenuScale
+						If MouseOn(x + 20 * MenuScale, RowY, Width - 40 * MenuScale, Challenge_Icon_Size * MenuScale)
+							RenderFrame(x + 20 * MenuScale, y + 290 * MenuScale, Width - 40 * MenuScale, 110 * MenuScale)
+							RowText(GetLocalString("menu", "challenge." + i + ".description"), x + 34 * MenuScale, y + 303 * MenuScale, Width - 68 * MenuScale, 62 * MenuScale)
+							If CompletedChallenges[i]
+								Color(105, 220, 125)
+								TempStr = GetLocalString("menu", "challenge.completed")
+							Else
+								Color(255, 255, 255)
+								TempStr = GetLocalString("menu", "challenge.incomplete")
+							EndIf
+							TextEx(x + 34 * MenuScale, y + 374 * MenuScale, TempStr)
+							Color(255, 255, 255)
 							Exit
 						EndIf
 					Next
@@ -1370,7 +1393,11 @@ Function RenderMainMenu%()
 										EndIf
 									Next
 								EndIf
-								TextEx(x + 150 * MenuScale, y + 50 * MenuScale, CurrSave\Difficulty)
+								If CurrSave\Challenge <> 0
+									TextEx(x + 150 * MenuScale, y + 50 * MenuScale, ChallengeName(CurrSave\Challenge))
+								Else
+									TextEx(x + 150 * MenuScale, y + 50 * MenuScale, CurrSave\Difficulty)
+								EndIf
 								
 								If CurrSave = Last Save Then Exit
 								y += 80 * MenuScale
@@ -1746,8 +1773,15 @@ Function RenderMainMenu%()
 	RenderMenuButtons()
 	If mm\MainMenuTab = MainMenuTab_Challenges
 		For i = 1 To Challenge_Count
-			DrawBlock(mma\ChallengeIcon[i], (179 + Challenge_Icon_Inset) * MenuScale, (376 + Challenge_Row_Y + Challenge_Row_Step * (i - 1) + Challenge_Icon_Inset) * MenuScale)
+			Local IconX% = 179 * MenuScale
+			Local IconY% = (376 + Challenge_Row_Y + Challenge_Row_Step * (i - 1)) * MenuScale
+			If CompletedChallenges[i]
+				Color(70, 185, 90)
+				Rect(IconX, IconY, Challenge_Icon_Size * MenuScale, Challenge_Icon_Size * MenuScale)
+			EndIf
+			DrawBlock(mma\ChallengeIcon[i], IconX + Challenge_Icon_Inset * MenuScale, IconY + Challenge_Icon_Inset * MenuScale)
 		Next
+		Color(255, 255, 255)
 	EndIf
 	RenderMenuTicks()
 	RenderMenuInputBoxes()
@@ -3101,7 +3135,11 @@ Function RenderPauseMenu%()
 			RenderMenuButtons()
 			
 			SetFontEx(fo\FontID[Font_Default])
-			TextEx(x, y, GetLocalString("menu", "new.diff") + SelectedDifficulty\Name)
+			If ActiveChallenge <> 0
+				TextEx(x, y, Trim(GetLocalString("menu", "challenge.label")) + " " + ChallengeName(ActiveChallenge))
+			Else
+				TextEx(x, y, GetLocalString("menu", "new.diff") + SelectedDifficulty\Name)
+			EndIf
 			If CurrSave = Null
 				TempStr = GetLocalString("menu", "dataredacted")
 			Else
@@ -3167,6 +3205,13 @@ Function UpdateEnding%()
 			NowPlaying = ShouldPlay
 			
 			PlaySound_Strict(snd_I\LightOffSFX)
+			
+			If ActiveChallenge <> 0 And (Not UsedConsole)
+				If Not CompletedChallenges[ActiveChallenge]
+					IniWriteInt(ChallengeProgressFile, "Completed", Str(ActiveChallenge), True)
+					CompletedChallenges[ActiveChallenge] = True
+				EndIf
+			EndIf
 			
 			GiveAchievement("055")
 			If (Not UsedConsole) Lor opt\DebugMode

@@ -1,4 +1,13 @@
 Const SavePath$ = "Saves\"
+Const ChallengeSavePrefix$ = "challenge:"
+
+Function SavedChallenge%(DifficultyLabel$)
+	Local i%
+	For i = 1 To Challenge_Count
+		If DifficultyLabel = ChallengeSavePrefix + i Then Return(i)
+	Next
+	Return(0)
+End Function
 
 Function SaveGame%(File$)
 	If me\Zombie Lor me\Terminated Then Return ; ~ Don't save if the player is not alive
@@ -32,7 +41,11 @@ Function SaveGame%(File$)
 ;		WriteByte(f, 1)
 ;		WriteString(f, SelectedCustomMap\Name)
 ;	EndIf
-	WriteString(f, SelectedDifficulty\Name)
+	If ActiveChallenge <> 0
+		WriteString(f, ChallengeSavePrefix + ActiveChallenge)
+	Else
+		WriteString(f, SelectedDifficulty\Name)
+	EndIf
 	
 	WriteString(f, CurrSave\RealName)
 	
@@ -173,7 +186,7 @@ Function SaveGame%(File$)
 	WriteFloat(f, I_2022\HealTimer)
 	
 	For i = DIFFICULTY_SAFE To DIFFICULTY_ESOTERIC
-		If SelectedDifficulty = difficulties[i]
+		If SelectedDifficulty = difficulties[i] Or (ActiveChallenge <> 0 And i = DIFFICULTY_ESOTERIC)
 			WriteByte(f, i)
 			
 			If i = DIFFICULTY_ESOTERIC
@@ -629,7 +642,7 @@ Function LoadGame%(File$)
 	
 	ReadByte(f)
 	ReadString(f)
-	ReadString(f)
+	SetActiveChallenge(SavedChallenge(ReadString(f)))
 	
 	CurrSave\RealName = ReadString(f)
 	
@@ -776,7 +789,11 @@ Function LoadGame%(File$)
 	
 	Local DifficultyIndex% = ReadByte(f)
 	
-	SelectedDifficulty = difficulties[DifficultyIndex]
+	If ActiveChallenge <> 0
+		SelectedDifficulty = ChallengeRunDifficulty
+	Else
+		SelectedDifficulty = difficulties[DifficultyIndex]
+	EndIf
 	If DifficultyIndex = DIFFICULTY_ESOTERIC
 		SelectedDifficulty\AggressiveNPCs = ReadByte(f)
 		SelectedDifficulty\SaveType = ReadByte(f)
@@ -1606,7 +1623,7 @@ Function LoadGameQuick%(File$)
 	
 	ReadByte(f)
 	ReadString(f)
-	ReadString(f)
+	SetActiveChallenge(SavedChallenge(ReadString(f)))
 	
 	CurrSave\RealName = ReadString(f)
 	
@@ -1771,7 +1788,11 @@ Function LoadGameQuick%(File$)
 	
 	Local DifficultyIndex% = ReadByte(f)
 	
-	SelectedDifficulty = difficulties[DifficultyIndex]
+	If ActiveChallenge <> 0
+		SelectedDifficulty = ChallengeRunDifficulty
+	Else
+		SelectedDifficulty = difficulties[DifficultyIndex]
+	EndIf
 	If DifficultyIndex = DIFFICULTY_ESOTERIC
 		SelectedDifficulty\AggressiveNPCs = ReadByte(f)
 		SelectedDifficulty\SaveType = ReadByte(f)
@@ -2717,6 +2738,7 @@ Type Save
 	Field Version$
 	Field Seed$
 	Field Difficulty$
+	Field Challenge%
 End Type
 
 Global CurrSave.Save
@@ -2759,6 +2781,7 @@ Function LoadSavedGames%()
 					newsv\Seed = "mc_" + ReadString(f)
 				EndIf
 				newsv\Difficulty = ReadString(f)
+				newsv\Challenge = SavedChallenge(newsv\Difficulty)
 				
 				CloseFile(f)
 				SavedGamesAmount += 1

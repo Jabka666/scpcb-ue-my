@@ -483,7 +483,7 @@ Function UpdateEvent_Cont1_173%(e.Events)
 									PositionEntity(n_I\Curr173\Collider, EntityX(me\Collider), EntityY(me\Collider), EntityZ(me\Collider))
 								Else
 									PlaySoundEx(snd_I\StoneDragSFX, Camera, n_I\Curr173\Collider)
-									CreateHintMsg(Format(GetLocalString("msg", "run"), key\Name[key\SPRINT]), 6.0, True)
+									If ActiveChallenge <> Challenge_No_Running Then CreateHintMsg(Format(GetLocalString("msg", "run"), key\Name[key\SPRINT]), 6.0, True)
 									PositionEntity(n_I\Curr173\Collider, 0.0, -500.0, 0.0)
 								EndIf
 								ResetEntity(n_I\Curr173\Collider)

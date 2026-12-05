@@ -2566,7 +2566,7 @@ End Function
 Function LoadEvents%()
 	SeedRnd(GenerateSeedNumber(RandomSeed))
 	
-	If opt\IntroEnabled Then CreateEvent(e_cont1_173_intro, r_cont1_173_intro, 0)
+	If GameIntroEnabled Then CreateEvent(e_cont1_173_intro, r_cont1_173_intro, 0)
 	CreateEvent(e_cont1_173, r_cont1_173, 0)
 	
 	CreateEvent(e_dimension_106, r_dimension_106, 0)
@@ -3875,7 +3875,7 @@ Function InitNewGame%()
 			EndIf
 		EndIf
 		
-		If r\RoomTemplate\RoomID = r_cont1_173 And (Not opt\IntroEnabled)
+		If r\RoomTemplate\RoomID = r_cont1_173 And (Not GameIntroEnabled)
 			TFormPoint(3584.0, 580.0, 3096.0, r\OBJ, 0)
 			PositionEntity(me\Collider, TFormedX(), TFormedY(), TFormedZ())
 			PlayerRoom = r
@@ -3884,7 +3884,7 @@ Function InitNewGame%()
 			
 			it.Items = CreateItem("Testing Brief", it_paper, 0.0, 0.0, 0.0)
 			PickItem(it, False)
-		ElseIf r\RoomTemplate\RoomID = r_cont1_173_intro And opt\IntroEnabled
+		ElseIf r\RoomTemplate\RoomID = r_cont1_173_intro And GameIntroEnabled
 			TFormPoint(-4096.0, 0.0, 0.0, r\OBJ, 0)
 			PositionEntity(me\Collider, TFormedX(), 0.0, TFormedZ())
 			PlayerRoom = r
@@ -3981,9 +3981,9 @@ Function InitNewGame%()
 	
 	DeleteTextureEntriesFromCache(DeleteMapTextures)
 	
-	RenderLoading(100, "", 0, 0.025, opt\IntroEnabled)
+	RenderLoading(100, "", 0, 0.025, GameIntroEnabled)
 	
-	If opt\IntroEnabled
+	If GameIntroEnabled
 		StopStream_Strict(MusicCHN) : MusicCHN = 0
 		PlayIntroMovie()
 	EndIf
@@ -4000,6 +4000,7 @@ End Function
 
 Function InitLoadGame%()
 	CatchErrors("InitLoadGame()")
+	GameIntroEnabled = opt\IntroEnabled
 	
 	Local d.Doors, sc.SecurityCams, rt.RoomTemplates, e.Events
 	Local i%, x#, y#, z#
@@ -4496,6 +4497,7 @@ Function NullGame%(PlayButtonSFX% = True)
 	SelectedInputBox = 0
 	ShouldDeleteGadgets = True
 	DeleteMenuGadgets()
+	SetActiveChallenge(0)
 	InitMainMenuAssets()
 	MenuOpen = False
 	Delete(igm) : igm = Null
