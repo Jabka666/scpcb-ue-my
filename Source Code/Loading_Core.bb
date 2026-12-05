@@ -3765,6 +3765,7 @@ End Function
 
 Function InitNewGame%()
 	CatchErrors("InitNewGame()")
+	ResetOmegaCountdown()
 	
 	Local de.Decals, d.Doors, it.Items, r.Rooms, sc.SecurityCams, e.Events, rt.RoomTemplates
 	Local i%
@@ -3879,11 +3880,13 @@ Function InitNewGame%()
 			TFormPoint(3584.0, 580.0, 3096.0, r\OBJ, 0)
 			PositionEntity(me\Collider, TFormedX(), TFormedY(), TFormedZ())
 			PlayerRoom = r
-			it.Items = CreateItem("Class D Orientation Leaflet", it_paper, 0.0, 0.0, 0.0)
-			PickItem(it, False)
-			
-			it.Items = CreateItem("Testing Brief", it_paper, 0.0, 0.0, 0.0)
-			PickItem(it, False)
+			If ActiveChallenge <> Challenge_One_Slot
+				it.Items = CreateItem("Class D Orientation Leaflet", it_paper, 0.0, 0.0, 0.0)
+				PickItem(it, False)
+
+				it.Items = CreateItem("Testing Brief", it_paper, 0.0, 0.0, 0.0)
+				PickItem(it, False)
+			EndIf
 		ElseIf r\RoomTemplate\RoomID = r_cont1_173_intro And GameIntroEnabled
 			TFormPoint(-4096.0, 0.0, 0.0, r\OBJ, 0)
 			PositionEntity(me\Collider, TFormedX(), 0.0, TFormedZ())
@@ -4153,6 +4156,7 @@ End Function
 
 Function NullGame%(PlayButtonSFX% = True)
 	CatchErrors("NullGame()")
+	ResetOmegaCountdown()
 	
 	Local ach.AchievementMsg, c.ConsoleMsg, e.Events, itt.ItemTemplates, it.Items, de.Decals, d.Doors, lvr.Levers, sc.SecurityCams, elev.Elevators
 	Local du.Dummy1499_1, n.NPCs, s.Screens, w.WayPoints, pr.Props, l.Lights, rt.RoomTemplates, r.Rooms, snd.Sound, fr.Forest

@@ -5,7 +5,8 @@ Global ButtonLockedSFX%[3]
 
 Global MenuWhite%, MenuGray%, MenuBlack%
 
-Const TICK_DURATION# = 70.0 / 61.0
+Const TicksPerSecond% = 61
+Const TICK_DURATION# = 70.0 / TicksPerSecond
 Const TICK_PHYSICS# = TICK_DURATION * 61.0 * 1.5
 
 Type FramesPerSeconds
@@ -644,6 +645,7 @@ Function UpdateGame%()
 			If IsReadingPauseActive() And SelectedItem <> Null Then DocumentOpenedWhilePaused = True
 		EndIf
 		If UpdateGamePauseState() Then fps\Factor[0] = 0.0
+		If ActiveChallenge = Challenge_30_Minutes Then UpdateOmegaCountdown()
 		
 		If fps\Factor[0] = 0.0
 			UpdateWorld(0.0, 0.0)
@@ -952,12 +954,7 @@ Function ResetNegativeStats%(Revive% = False)
 		I_1025\State[i] = 0.0
 	Next
 	If I_1025\FineState[0] > 0.0
-		; ~ Drop two latest items
-		For i = MaxItemAmount - 2 To MaxItemAmount - 1
-			If Inventory(i) <> Null Then DropItem(Inventory(i))
-		Next
-		MaxItemAmount -= 2
-		I_1025\FineState[0] = 0.0
+		RemovePolydactyly()
 	EndIf
 	For i = 1 To 5
 		I_1025\FineState[i] = 0.0
@@ -1671,7 +1668,11 @@ Function ExecuteConsoleCommand%(ConsoleMessage$)
 			StrTemp = Int(Min(StrTemp, 5))
 			If I_1025\FineState[StrTemp] > 0.0
 				If StrTemp = 0
-					MaxItemAmount -= 2
+					If ActiveChallenge = Challenge_One_Slot
+						RemovePolydactyly()
+					Else
+						MaxItemAmount -= 2
+					EndIf
 				EndIf
 				I_1025\FineState[StrTemp] = 0.0
 			EndIf
@@ -4634,7 +4635,10 @@ Function UpdateGUI%()
 		x = mo\Viewport_Center_X - ((INVENTORY_GFX_SIZE * MaxItemAmountHalf) + (INVENTORY_GFX_SPACING * (MaxItemAmountHalf - 1))) / 2
 		y = mo\Viewport_Center_Y - INVENTORY_GFX_SIZE - INVENTORY_GFX_SPACING
 		
-		If MaxItemAmount = 2
+		If ActiveChallenge = Challenge_One_Slot
+			x = mo\Viewport_Center_X - (INVENTORY_GFX_SIZE * MaxItemAmount + INVENTORY_GFX_SPACING * (MaxItemAmount - 1)) / 2
+			y = mo\Viewport_Center_Y - INVENTORY_GFX_SIZE / 2
+		ElseIf MaxItemAmount = 2
 			y += INVENTORY_GFX_SIZE
 			x -= ((INVENTORY_GFX_SIZE * MaxItemAmountHalf) + INVENTORY_GFX_SPACING) / 2
 		EndIf
@@ -5900,12 +5904,7 @@ Function UpdateUseItem%(item.Items)
 					I_1025\State[i] = 0.0
 				Next
 				If I_1025\FineState[0] > 0.0
-					; ~ Drop two latest items
-					For i = MaxItemAmount - 2 To MaxItemAmount - 1
-						If Inventory(i) <> Null Then DropItem(Inventory(i))
-					Next
-					MaxItemAmount -= 2
-					I_1025\FineState[0] = 0.0
+					RemovePolydactyly()
 				EndIf
 				For i = 1 To 5
 					I_1025\FineState[i] = 0.0
@@ -7704,6 +7703,14 @@ Function RenderGUI%()
 			EndIf
 		EndIf
 		RenderHUD()
+		If ActiveChallenge = Challenge_30_Minutes And (Not IsOmegaCountdownStopped()) And me\Playable = 2
+			Local OmegaSeconds% = Max(Ceil(OmegaCountdownTicks / Float(TicksPerSecond)), 0)
+			Local SecondsText$ = Right("0" + Str(OmegaSeconds Mod 60), 2)
+			Local MinutesText$ = Right("0" + Str(OmegaSeconds / 60), 2)
+			Color(255, 255, 255)
+			SetFontEx(fo\FontID[Font_Default])
+			TextEx(80 * MenuScale, opt\GraphicHeight - 123 * MenuScale, MinutesText + ":" + SecondsText)
+		EndIf
 	EndIf
 	If chs\DebugHUD <> 0 Then RenderDebugHUD()
 	
@@ -7811,7 +7818,10 @@ Function RenderGUI%()
 		x = mo\Viewport_Center_X - ((INVENTORY_GFX_SIZE * MaxItemAmountHalf) + (INVENTORY_GFX_SPACING * (MaxItemAmountHalf - 1))) / 2
 		y = mo\Viewport_Center_Y - INVENTORY_GFX_SIZE - INVENTORY_GFX_SPACING
 		
-		If MaxItemAmount = 2
+		If ActiveChallenge = Challenge_One_Slot
+			x = mo\Viewport_Center_X - (INVENTORY_GFX_SIZE * MaxItemAmount + INVENTORY_GFX_SPACING * (MaxItemAmount - 1)) / 2
+			y = mo\Viewport_Center_Y - INVENTORY_GFX_SIZE / 2
+		ElseIf MaxItemAmount = 2
 			y += INVENTORY_GFX_SIZE
 			x -= ((INVENTORY_GFX_SIZE * MaxItemAmountHalf) + INVENTORY_GFX_SPACING) / 2
 		EndIf
@@ -7935,7 +7945,7 @@ Function RenderGUI%()
 			
 			; ~ Extra slots are highlighted
 			If I_1025\FineState[0] > 0.0
-				If n = MaxItemAmount - 1 Lor n = MaxItemAmountHalf - 1
+				If n = MaxItemAmount - 1 Lor (ActiveChallenge = Challenge_One_Slot And n = 1) Lor (ActiveChallenge <> Challenge_One_Slot And n = MaxItemAmountHalf - 1)
 					Color(0, 255, 0)
 					Rect(x - 1, y - 1, INVENTORY_GFX_SIZE + (2 * MenuScale), INVENTORY_GFX_SIZE + (2 * MenuScale))
 				EndIf
@@ -8439,6 +8449,75 @@ Function UpdateCameraCheck%()
 		EndIf
 		MTFCameraCheckDetected = False
 		If MTFCameraCheckTimer = 0.0 Then me\Detected = False
+	EndIf
+End Function
+
+Const OmegaCountdownStart% = 30 * 60 * TicksPerSecond
+Const OmegaExplosionDelay% = 374 ; ~ 4.13 seconds of voice audio, followed by two seconds.
+Global OmegaCountdownTicks% = OmegaCountdownStart
+Global OmegaAnnouncementStream%, OmegaAnnouncementPaused%
+
+Function ResetOmegaCountdown%()
+	StopStream_Strict(OmegaAnnouncementStream)
+	OmegaAnnouncementStream = 0
+	OmegaAnnouncementPaused = False
+	OmegaCountdownTicks = OmegaCountdownStart
+End Function
+
+Function IsOmegaCountdownStopped%()
+	Return(me\Terminated Or me\SelectedEnding <> -1 Or PlayerRoom\RoomTemplate\RoomID = r_cont1_173_intro Or IsPlayerOutsideFacility())
+End Function
+
+Function UpdateOmegaCountdown%()
+	If me\Terminated Or me\SelectedEnding <> -1
+		If OmegaAnnouncementStream <> 0 Then StopStream_Strict(OmegaAnnouncementStream) : OmegaAnnouncementStream = 0
+		Return
+	EndIf
+	
+	Local Paused% = (GamePaused Or IsOmegaCountdownStopped() Or (QuickLoadPercent >= 0 And QuickLoadPercent < 100))
+	If OmegaAnnouncementStream <> 0
+		If Paused <> OmegaAnnouncementPaused Then SetStreamPaused_Strict(OmegaAnnouncementStream, Paused)
+		SetStreamVolume_Strict(OmegaAnnouncementStream, opt\VoiceVolume * opt\MasterVolume)
+		If (Not Paused) And (Not IsStreamPlaying_Strict(OmegaAnnouncementStream))
+			StopStream_Strict(OmegaAnnouncementStream)
+			OmegaAnnouncementStream = 0
+		EndIf
+	EndIf
+	OmegaAnnouncementPaused = Paused
+	If Paused Or fps\Factor[0] <= 0.0 Or OmegaCountdownTicks <= -OmegaExplosionDelay Then Return
+	If OmegaCountdownTicks = OmegaCountdownStart And me\Playable <> 2 Then Return
+	
+	Local Announcement$
+	If OmegaCountdownTicks = OmegaCountdownStart
+		Announcement = "30min"
+	EndIf
+	
+	OmegaCountdownTicks -= 1
+	Select OmegaCountdownTicks
+		Case 20 * 60 * TicksPerSecond
+			Announcement = "20min"
+		Case 15 * 60 * TicksPerSecond
+			Announcement = "15min"
+		Case 10 * 60 * TicksPerSecond
+			Announcement = "10min"
+		Case 5 * 60 * TicksPerSecond
+			Announcement = "5min"
+		Case 60 * TicksPerSecond
+			Announcement = "1min"
+		Case 0
+			Announcement = "activated"
+		Case -OmegaExplosionDelay
+			PlaySound_Strict(LoadTempSound("SFX\Ending\GateB\Nuke1.ogg"))
+			me\BigCameraShake = Max(me\BigCameraShake, 10.0)
+			me\LightFlash = Max(me\LightFlash, 5.0)
+			me\BlinkTimer = 1.0
+			msg\DeathMsg = GetLocalString("death", "challenge.omega")
+			Kill(False, False)
+	End Select
+	
+	If Announcement <> ""
+		StopStream_Strict(OmegaAnnouncementStream)
+		OmegaAnnouncementStream = StreamSound_Strict("SFX\Alarm\Omega_" + Announcement + ".ogg", opt\VoiceVolume * opt\MasterVolume)
 	EndIf
 End Function
 
@@ -9158,12 +9237,7 @@ Function Update427%()
 				Next
 				If I_1025\FineState[0] > 0.0
 					If I_1025\FineState[0] < 0.05
-						; ~ Drop two latest items
-						For i = MaxItemAmount - 2 To MaxItemAmount - 1
-							If Inventory(i) <> Null Then DropItem(Inventory(i))
-						Next
-						MaxItemAmount -= 2
-						I_1025\FineState[0] = 0.0
+						RemovePolydactyly()
 					Else
 						I_1025\FineState[0] = Max(I_1025\FineState[0] - (0.0003 * fps\Factor[0]), 0.0)
 					EndIf

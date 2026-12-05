@@ -4558,12 +4558,7 @@ Function UpdateNPCType999%(n.NPCs)
 								I_1025\State[i] = 0.0
 							Next
 							If I_1025\FineState[0] > 0.0
-								; ~ Drop two latest items
-								For i = MaxItemAmount - 2 To MaxItemAmount - 1
-									If Inventory(i) <> Null Then DropItem(Inventory(i))
-								Next
-								MaxItemAmount -= 2
-								I_1025\FineState[0] = 0.0
+								RemovePolydactyly()
 							EndIf
 							For i = 1 To 5
 								I_1025\FineState[i] = 0.0

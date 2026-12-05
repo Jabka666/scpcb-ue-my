@@ -1007,6 +1007,22 @@ Function DropItem%(item.Items, PlayDropSound% = True, Inv% = True)
 	CatchErrors("Uncaught: DropItem()")
 End Function
 
+Function RemovePolydactyly%()
+	Local i%
+	For i = MaxItemAmount - 2 To MaxItemAmount - 1
+		If Inventory(i) <> Null
+			If ActiveChallenge = Challenge_One_Slot
+				RemoveWearableItems(Inventory(i))
+				If SelectedItem = Inventory(i) Then SelectedItem = Null
+				If OtherOpen = Inventory(i) Then OtherOpen = Null
+			EndIf
+			DropItem(Inventory(i))
+		EndIf
+	Next
+	MaxItemAmount -= 2
+	I_1025\FineState[0] = 0.0
+End Function
+
 Function IsItemGoodFor1162ARC%(itt.ItemTemplates)
 	Select itt\ID
 		Case it_key0, it_key1, it_key2, it_key3

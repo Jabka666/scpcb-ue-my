@@ -102,7 +102,6 @@ Const MainMenuTab_Options_Audio% = 6
 Const MainMenuTab_Options_Controls% = 7
 Const MainMenuTab_Options_Advanced% = 8
 Const MainMenuTab_Challenges% = 9
-Const Challenge_One_Slot% = 3
 ;[End Block]
 
 Function ChangeOptionTab%(Page%, MainMenu% = True)
@@ -277,7 +276,7 @@ Function UpdateMainMenu%()
 							Local ChallengeY% = y + (Challenge_Row_Y + Challenge_Row_Step * (i - 1)) * MenuScale
 							Local IconClicked% = UpdateMenuButton(x + 20 * MenuScale, ChallengeY, Challenge_Icon_Size * MenuScale, Challenge_Icon_Size * MenuScale, "")
 							If UpdateMenuButton(x + 78 * MenuScale, ChallengeY, Width - 98 * MenuScale, Challenge_Icon_Size * MenuScale, ChallengeName(i)) Or IconClicked
-								PrepareNewGameMenu(i = Challenge_No_Running)
+								PrepareNewGameMenu(i = Challenge_No_Running Or i = Challenge_One_Slot Or i = Challenge_30_Minutes)
 								Local Preset.Difficulty = difficulties[DIFFICULTY_ESOTERIC]
 								mm\ChallengeDifficulty = CreateDifficulty("", "", Preset\AggressiveNPCs, Preset\InventorySlots, Preset\SaveType, Preset\OtherFactors, 0, 0, 0, True)
 								If i = Challenge_One_Slot Then mm\ChallengeDifficulty\InventorySlots = 1
@@ -371,7 +370,7 @@ Function UpdateMainMenu%()
 							mm\MainMenuTab = MainMenuTab_Load_Map
 						EndIf
 						
-						If UpdateMenuButton(x + 420 * MenuScale, y + Height + 20 * MenuScale, 160 * MenuScale, 75 * MenuScale, GetLocalString("menu", "start"), Font_Default, False, (mm\SelectedChallenge <> 0 And mm\SelectedChallenge <> Challenge_No_Running))
+						If UpdateMenuButton(x + 420 * MenuScale, y + Height + 20 * MenuScale, 160 * MenuScale, 75 * MenuScale, GetLocalString("menu", "start"), Font_Default, False, (mm\SelectedChallenge <> 0 And mm\SelectedChallenge <> Challenge_No_Running And mm\SelectedChallenge <> Challenge_One_Slot And mm\SelectedChallenge <> Challenge_30_Minutes))
 							If CurrSave\Name = "" Then CurrSave\Name = ConvertToANSI(GetLocalString("save", "untitled"))
 							CurrSave\Name = Trim(CurrSave\Name)
 							

@@ -610,6 +610,7 @@ Function SaveGame%(File$)
 		WriteFloat(f, s\State)
 	Next
 	
+	If ActiveChallenge = Challenge_30_Minutes Then WriteInt(f, OmegaCountdownTicks)
 	CloseFile(f)
 	
 	If SelectedDifficulty\SaveType = DIFFICULTY_SAVE_TYPE_SAVE_ON_SCREENS
@@ -1512,6 +1513,10 @@ Function LoadGame%(File$)
 		s\State = ReadFloat(f)
 	Next
 	
+	ResetOmegaCountdown()
+	If ActiveChallenge = Challenge_30_Minutes And (Not Eof(f))
+		OmegaCountdownTicks = Clamp(ReadInt(f), 1 - OmegaExplosionDelay, OmegaCountdownStart)
+	EndIf
 	CloseFile(f)
 	
 	If wi\NightVision > 0
@@ -2599,6 +2604,10 @@ Function LoadGameQuick%(File$)
 		s\State = ReadFloat(f)
 	Next
 	
+	ResetOmegaCountdown()
+	If ActiveChallenge = Challenge_30_Minutes And (Not Eof(f))
+		OmegaCountdownTicks = Clamp(ReadInt(f), 1 - OmegaExplosionDelay, OmegaCountdownStart)
+	EndIf
 	CloseFile(f)
 	
 	; ~ Reset lamp pitch

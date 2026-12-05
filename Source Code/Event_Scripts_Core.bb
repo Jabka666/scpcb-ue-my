@@ -1206,8 +1206,18 @@ Function UpdateEvent_Cont1_173_Intro%(e.Events)
 								If EntityInView(e\room\NPC[3]\OBJ, Camera)
 									HandEntity = e\room\NPC[3]\OBJ
 									If mo\MouseHit1
-										SelectedItem = CreateItem("Testing Brief", it_paper, 0.0, 0.0, 0.0)
-										PickItem(SelectedItem)
+										If ActiveChallenge = Challenge_One_Slot
+											Local Brief.Items = CreateItem("Testing Brief", it_paper, EntityX(me\Collider), EntityY(me\Collider), EntityZ(me\Collider))
+											PickItem(Brief)
+											If Brief\Picked
+												SelectedItem = Brief
+											Else
+												DropItem(Brief, False, False)
+											EndIf
+										Else
+											SelectedItem = CreateItem("Testing Brief", it_paper, 0.0, 0.0, 0.0)
+											PickItem(SelectedItem)
+										EndIf
 										
 										FreeSound_Strict(e\room\NPC[3]\Sound) : e\room\NPC[3]\Sound = 0
 										SetNPCFrame(e\room\NPC[3], 608.0)
@@ -5774,7 +5784,17 @@ Function UpdateEvent_Room2_Nuke%(e.Events)
 			LeversLocked = ChannelPlaying(e\SoundCHN)
 			
 			AlphaState = UpdateLever(e\room\RoomLevers[0]\OBJ, LeversLocked)
-			OmegaState = UpdateLever(e\room\RoomLevers[1]\OBJ, LeversLocked)
+			If ActiveChallenge = Challenge_30_Minutes
+				OmegaState = PrevOmegaState
+				Local OmegaLever% = e\room\RoomLevers[1]\OBJ
+				If EntityDistanceSquared(me\Collider, OmegaLever) < 25.0 And Rand(50) = 1
+					SetTemplateVelocity(ParticleEffect[19], 0.007, 0.008, -0.001, 0.0012, -0.008, 0.007)
+					SetEmitter(e\room, EntityX(OmegaLever, True), EntityY(OmegaLever, True), EntityZ(OmegaLever, True), 19)
+					PlaySoundEx(snd_I\SparkShortSFX, Camera, OmegaLever, 3.0, 0.4)
+				EndIf
+			Else
+				OmegaState = UpdateLever(e\room\RoomLevers[1]\OBJ, LeversLocked)
+			EndIf
 			e\EventState = AlphaState
 			e\EventState2 = OmegaState
 			
