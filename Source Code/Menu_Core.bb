@@ -22,6 +22,7 @@ Global CompletedChallenges%[Challenge_Count + 1]
 
 Type MainMenuAssets
 	Field ChallengeIcon%[Challenge_Count + 1]
+	Field ChallengeNameFont%, ChallengeHeadingFont%
 	Field BackGround%
 	Field SECURE_CONTAIN_PROTECT%
 	Field SECURE_CONTAIN_PROTECT_WIDTH%
@@ -37,11 +38,41 @@ MenuWhite = LoadImage_Strict("GFX\Menu\menu_white.png")
 MenuGray = LoadImage_Strict("GFX\Menu\menu_gray.png")
 MenuBlack = LoadImage_Strict("GFX\Menu\menu_black.png")
 
+Function LoadChallengeMenuFont%(Size%, MaxWidth%, MaxHeight%, SelectionHeading% = False)
+	Local FontFile$ = FontsPath + GetFileLocalString(FontsFile, "Default", "File")
+	Local Font%, Fits%, i%
+	
+	For Size = Max(Size, 1) To 1 Step -1
+		Font = LoadFont_Strict(FontFile, Size, True)
+		SetFontEx(Font)
+		Fits = True
+		If SelectionHeading
+			Local Heading$ = GetLocalString("menu", "challenge.select")
+			Fits = (StringWidth(Heading) <= MaxWidth And StringHeight(Heading) <= MaxHeight)
+		Else
+			For i = 1 To Challenge_Count
+				Local Name$ = ChallengeName(i)
+				If StringWidth(Name) > MaxWidth Or StringHeight(Name) > MaxHeight
+					Fits = False
+					Exit
+				EndIf
+			Next
+		EndIf
+		
+		If Fits Or Size = 1 Then Return(Font)
+		SetFontEx(fo\FontID[Font_Default])
+		FreeFont(Font)
+	Next
+End Function
+
 Function InitMainMenuAssets%()
 	Local i%
 	
 	mm.MainMenu = New MainMenu
 	mma.MainMenuAssets = New MainMenuAssets
+	mma\ChallengeNameFont = LoadChallengeMenuFont(28 * MenuScale, 376 * MenuScale, (Challenge_Icon_Size - 12) * MenuScale)
+	mma\ChallengeHeadingFont = LoadChallengeMenuFont(34 * MenuScale, 376 * MenuScale, 54 * MenuScale, True)
+	SetFontEx(fo\FontID[Font_Default])
 	
 	mma\BackGround = ResizeImageEx(LoadImage_Strict("GFX\Menu\back.png"), MenuScale, MenuScale)
 	
@@ -77,6 +108,9 @@ Function DeInitMainMenuAssets%()
 	For i = 1 To Challenge_Count
 		FreeImage(mma\ChallengeIcon[i])
 	Next
+	SetFontEx(fo\FontID[Font_Default])
+	FreeFont(mma\ChallengeNameFont)
+	FreeFont(mma\ChallengeHeadingFont)
 	FreeImage(mma\BackGround) : mma\BackGround = 0
 	FreeImage(mma\SECURE_CONTAIN_PROTECT) : mma\SECURE_CONTAIN_PROTECT = 0
 	FreeImage(mma\SCP173) : mma\SCP173 = 0
@@ -274,8 +308,8 @@ Function UpdateMainMenu%()
 						Height = 390 * MenuScale
 						For i = 1 To Challenge_Count
 							Local ChallengeY% = y + (Challenge_Row_Y + Challenge_Row_Step * (i - 1)) * MenuScale
-							Local IconClicked% = UpdateMenuButton(x + 20 * MenuScale, ChallengeY, Challenge_Icon_Size * MenuScale, Challenge_Icon_Size * MenuScale, "")
-							If UpdateMenuButton(x + 78 * MenuScale, ChallengeY, Width - 98 * MenuScale, Challenge_Icon_Size * MenuScale, ChallengeName(i)) Or IconClicked
+							Local IconClicked% = UpdateMenuButton(x + 20 * MenuScale, ChallengeY, Challenge_Icon_Size * MenuScale, Challenge_Icon_Size * MenuScale, "", Font_Default, False, False, 255, 255, 255, CompletedChallenges[i])
+							If UpdateMenuButton(x + 78 * MenuScale, ChallengeY, Width - 98 * MenuScale, Challenge_Icon_Size * MenuScale, "") Or IconClicked
 								PrepareNewGameMenu(i = Challenge_No_Running Or i = Challenge_One_Slot Or i = Challenge_30_Minutes Or i = Challenge_Keycards_Only)
 								Local Preset.Difficulty = difficulties[DIFFICULTY_ESOTERIC]
 								mm\ChallengeDifficulty = CreateDifficulty("", "", Preset\AggressiveNPCs, Preset\InventorySlots, Preset\SaveType, Preset\OtherFactors, 0, 0, 0, True)
@@ -1143,7 +1177,13 @@ Function RenderMainMenu%()
 				TempStr = GetLocalString("options", "avc")
 				;[End Block]
 		End Select
-		If mm\MainMenuTab = MainMenuTab_Challenges Or (mm\MainMenuTab = MainMenuTab_New_Game And mm\SelectedChallenge <> 0) Or StringWidth(TempStr) > Width - 24 * MenuScale Then SetFontEx(fo\FontID[Font_Default])
+		If mm\MainMenuTab = MainMenuTab_Challenges
+			SetFontEx(mma\ChallengeHeadingFont)
+		ElseIf mm\MainMenuTab = MainMenuTab_New_Game And mm\SelectedChallenge <> 0
+			SetFontEx(mma\ChallengeNameFont)
+		ElseIf StringWidth(TempStr) > Width - 24 * MenuScale
+			SetFontEx(fo\FontID[Font_Default])
+		EndIf
 		TextEx(x + Width / 2, y + Height / 2, TempStr, True, True)
 		
 		y += Height + 20 * MenuScale
@@ -1771,6 +1811,7 @@ Function RenderMainMenu%()
 	
 	RenderMenuButtons()
 	If mm\MainMenuTab = MainMenuTab_Challenges
+		SetFontEx(mma\ChallengeNameFont)
 		For i = 1 To Challenge_Count
 			Local IconX% = 179 * MenuScale
 			Local IconY% = (376 + Challenge_Row_Y + Challenge_Row_Step * (i - 1)) * MenuScale
@@ -1779,6 +1820,8 @@ Function RenderMainMenu%()
 				Rect(IconX, IconY, Challenge_Icon_Size * MenuScale, Challenge_Icon_Size * MenuScale)
 			EndIf
 			DrawBlock(mma\ChallengeIcon[i], IconX + Challenge_Icon_Inset * MenuScale, IconY + Challenge_Icon_Inset * MenuScale)
+			Color(255, 255, 255)
+			TextEx(478 * MenuScale, IconY + (Challenge_Icon_Size / 2) * MenuScale, ChallengeName(i), True, True)
 		Next
 		Color(255, 255, 255)
 	EndIf
@@ -3574,11 +3617,11 @@ Type MenuButton
 	Field x%, y%, Width%, Height%
 	Field Txt$
 	Field FontID%
-	Field Locked%
+	Field Locked%, CustomFrame%
 	Field R%, G%, B%
 End Type
 
-Function UpdateMenuButton%(x%, y%, Width%, Height%, Txt$, FontID% = Font_Default, WaitForMouseUp% = False, Locked% = False, R% = 255, G% = 255, B% = 255)
+Function UpdateMenuButton%(x%, y%, Width%, Height%, Txt$, FontID% = Font_Default, WaitForMouseUp% = False, Locked% = False, R% = 255, G% = 255, B% = 255, CustomFrame% = False)
 	Local mb.MenuButton, CurrButton.MenuButton
 	Local Clicked% = False
 	Local ButtonExists% = False
@@ -3598,6 +3641,7 @@ Function UpdateMenuButton%(x%, y%, Width%, Height%, Txt$, FontID% = Font_Default
 		mb\Txt = Txt
 		mb\FontID = FontID
 		mb\Locked = Locked
+		mb\CustomFrame = CustomFrame
 		mb\R = R
 		mb\B = B
 		mb\G = G
@@ -3606,6 +3650,7 @@ Function UpdateMenuButton%(x%, y%, Width%, Height%, Txt$, FontID% = Font_Default
 		CurrButton\Txt = Txt
 		CurrButton\FontID = FontID
 		CurrButton\Locked = Locked
+		CurrButton\CustomFrame = CustomFrame
 	EndIf
 	
 	If MouseOn(x, y, Width, Height)
@@ -3626,7 +3671,7 @@ Function RenderMenuButtons%()
 	Local mb.MenuButton
 	
 	For mb.MenuButton = Each MenuButton
-		RenderFrame(mb\x, mb\y, mb\Width, mb\Height, mb\x Mod 256, mb\y Mod 256, mb\Locked)
+		If Not mb\CustomFrame Then RenderFrame(mb\x, mb\y, mb\Width, mb\Height, mb\x Mod 256, mb\y Mod 256, mb\Locked)
 		If MouseOn(mb\x, mb\y, mb\Width, mb\Height)
 			Color(50, 50, 50, 255.0 * 0.7)
 			Rect(mb\x + Shift / 2, mb\y + Shift / 2, mb\Width - Shift, mb\Height - Shift)
