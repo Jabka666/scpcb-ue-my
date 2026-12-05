@@ -4222,6 +4222,8 @@ Function FillRoom%(r.Rooms)
 			d\Locked = 1 : d\DisableWaypoint = True : d\MTFClose = False
 			FreeEntity(d\Buttons[0]) : d\Buttons[0] = 0
 			FreeEntity(d\OBJ2) : d\OBJ2 = 0
+
+			CreateTapeRecorder(r, r\x - 331.0 * RoomScale, r\y + 116.0 * RoomScale, r\z - 126.0 * RoomScale, 0.0, 0.0, 0.0, 0.12, "SFX\Room\TapeRecorder\seminar.ogg", 10.0, 1.0, True)
 			
 			If Rand(2) = 1
 				ItemID = it_syringe
