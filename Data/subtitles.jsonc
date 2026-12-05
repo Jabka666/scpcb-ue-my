@@ -1716,6 +1716,55 @@
 			"color": "announcement"
 		}
 	],
+	"SFX\\Alarm\\Omega_30min.ogg": [
+		{
+			"text": "Attention. The Omega Warhead is ready. Activation in 30 minutes.",
+			"length": 6.5,
+			"color": "announcement"
+		}
+	],
+	"SFX\\Alarm\\Omega_20min.ogg": [
+		{
+			"text": "Attention! Omega Warhead activation in 20 minutes.",
+			"length": 5.52,
+			"color": "announcement"
+		}
+	],
+	"SFX\\Alarm\\Omega_15min.ogg": [
+		{
+			"text": "Attention! Omega Warhead activation in 15 minutes.",
+			"length": 5.59,
+			"color": "announcement"
+		}
+	],
+	"SFX\\Alarm\\Omega_10min.ogg": [
+		{
+			"text": "Attention! Omega Warhead activation in 10 minutes.",
+			"length": 5.4,
+			"color": "announcement"
+		}
+	],
+	"SFX\\Alarm\\Omega_5min.ogg": [
+		{
+			"text": "Attention! Omega Warhead activation in five minutes. If you can hear this message, evacuate immediately.",
+			"length": 8.91,
+			"color": "announcement"
+		}
+	],
+	"SFX\\Alarm\\Omega_1min.ogg": [
+		{
+			"text": "Attention! Omega Warhead activation in one minute.",
+			"length": 5.26,
+			"color": "announcement"
+		}
+	],
+	"SFX\\Alarm\\Omega_activated.ogg": [
+		{
+			"text": "The Omega Warhead has been activated.",
+			"length": 4.13,
+			"color": "announcement"
+		}
+	],
 	/* MTF ANNOUNCEMENTS */
 	"SFX\\Character\\MTF\\AnnouncEnter.ogg": [
 		{
