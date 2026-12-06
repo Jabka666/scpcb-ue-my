@@ -45,19 +45,16 @@ float4 PS_MotionBlur(PS_INPUT input) : OUTPUT(0)
 	float2 velocity = (currentPos.xy - previousPos.xy) / 200.f * Strength;
 	velocity /= Timestep * 20.0;
 	
-	// Get the initial color at this pixel.
 	float4 color = Sample2DLod0(ColorMap, input.TexCoord);
-	input.TexCoord += velocity;
-	for (int i = 1; i < NUM_SAMPLES; ++i, input.TexCoord += velocity)
+	if (dot(velocity, velocity) < 1e-8) return color;
+	
+	float2 uv = input.TexCoord + velocity;
+	[unroll]
+	for (int i = 1; i < NUM_SAMPLES; ++i, uv += velocity)
 	{
-	  // Sample the color buffer along the velocity vector.
-	  float4 currentColor = Sample2DLod0(ColorMap, input.TexCoord);
-	  // Add the current color to our color sum.
-	  color += currentColor;
-	} // Average all of the samples to get the final blur color.
-	float4 finalColor = color / NUM_SAMPLES;
-
-    return finalColor;
+		color += Sample2DLod0(ColorMap, uv);
+	}
+	return color / NUM_SAMPLES;
 }
 
 technique Main

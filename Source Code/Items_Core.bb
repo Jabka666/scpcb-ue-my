@@ -449,7 +449,6 @@ Function CreateItem.Items(Name$, ID%, x#, y#, z#, R% = 0, G% = 0, B% = 0, Alpha#
 	i\DisplayName = i\ItemTemplate\DisplayName
 	i\Name = i\ItemTemplate\Name
 	
-	ResetEntity(i\Collider)
 	PositionEntity(i\Collider, x, y, z, True)
 	RotateEntity(i\Collider, 0.0, Rnd(360.0), 0.0)
 	EntityType(i\Collider, HIT_ITEM)
@@ -703,7 +702,7 @@ Function UpdateItems%()
 				EndIf
 			EndIf
 			
-			If i\Dist < 4.0 And (Not IsFreezed) And i\ImpactTimeout < MilliSecs() And EntityIsActive(i\Collider)
+			If i\Dist < 4.0 And i\ImpactTimeout < MilliSecs() And EntityIsActive(i\Collider)
 				Local CollisionsCount% = CountCollisions(i\Collider)
 				Local j%
 				

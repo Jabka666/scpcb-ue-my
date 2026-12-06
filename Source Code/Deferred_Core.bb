@@ -893,8 +893,7 @@ Function RenderLight%(Cam%, OBJ%, Range#, Length#, R%, G%, B%, Intensity#, LType
 	
 	EffectVector(ShadeEffect, "EyePos", CurrentEyeX, CurrentEyeY, CurrentEyeZ)
 	
-	Local Volume%
-	Local VolumeScale# = Range * CameraRangeScale
+	Local Volume%, VolumeScale#
 	
 	FOV = Clamp(FOV, 0.0, 170.0)
 	
@@ -903,6 +902,7 @@ Function RenderLight%(Cam%, OBJ%, Range#, Length#, R%, G%, B%, Intensity#, LType
 			;[Block]
 			Volume = DeferredSphere
 			PositionEntity(Volume, x, y, z)
+			VolumeScale = Range * CameraRangeScale
 			ScaleEntity(Volume, VolumeScale, VolumeScale, VolumeScale)
 			If (Not EntityInView(Volume, Cam)) Then Return
 			If CastShadows Then RenderShadowMap(ShadeEffect, Cam, DeferredShadowMapCube[GetShadowMapMip(Range, DistToLight)], LType, OBJ, Range, FOV, FOVTan)
@@ -912,6 +912,7 @@ Function RenderLight%(Cam%, OBJ%, Range#, Length#, R%, G%, B%, Intensity#, LType
 			;[Block]
 			Volume = DeferredSphere
 			PositionEntity(Volume, x, y, z)
+			VolumeScale = Range * CameraRangeScale
 			ScaleEntity(Volume, VolumeScale, VolumeScale, VolumeScale)
 			If (Not EntityInView(Volume, Cam)) Then Return
 			
@@ -972,8 +973,6 @@ Function RenderLight%(Cam%, OBJ%, Range#, Length#, R%, G%, B%, Intensity#, LType
 	Count3D()
 End Function
 
-Global DEFERRED_LIGHT_POINT_CULLING_SCALE_TAN# = Tan(90.0 * 0.5)
-
 Function RenderShadowMap%(ShadeEffect%, Cam%, ShadowMap%, LType%, OBJ%, Range#, FOV#, FOVTan# = 1.0)
 	Local ShadowMapWidth% = TextureWidth(ShadowMap)
 	Local ShadowMapHeight% = TextureHeight(ShadowMap)
@@ -984,19 +983,11 @@ Function RenderShadowMap%(ShadeEffect%, Cam%, ShadowMap%, LType%, OBJ%, Range#, 
 	If DummyTexture = 0 Then Return
 	
 	Select LType
-		Case DEFERRED_LIGHT_DIRECTIONAL
-			;[Block]
-			ShadowManagerSetParams(SHADOW_BIAS * 0.01, SLOPE_BIAS, 16, CurrentTween)
-			ShadowManagerRenderDir(ShadowManagerSlotDir, TextureBuffer(DummyTexture), TextureBuffer(ShadowMap), ShadeEffect, Cam, EntityX(OBJ, True, 0.0), EntityY(OBJ, True, 0.0), EntityZ(OBJ, True, 0.0), EntityPitch(OBJ, True, 0.0), EntityYaw(OBJ, True, 0.0), EntityX(OBJ, True, 1.0), EntityY(OBJ, True, 1.0), EntityZ(OBJ, True, 1.0), EntityPitch(OBJ, True, 1.0), EntityYaw(OBJ, True, 1.0), DIRECTIONAL_LIGHT_EXTRUSION, DIRLIGHT_SHADOW_CASCADES, DIRLIGHT_SHADOW_SPLIT_LAMBDA, CurrentCameraFar)
-			EffectInt(ShadeEffect, "ShadowMapAddress", 4)
-			EffectMatrix(ShadeEffect, "CascadeView", CurrentView)
-			EffectFloat(ShadeEffect, "NormalOffset", 0)
-			;[End Block]
 		Case DEFERRED_LIGHT_POINT
 			;[Block]
 			ShadowManagerSetParams(SHADOW_BIAS, SLOPE_BIAS, 16, CurrentTween)
 			ShadowManagerRenderPoint(ShadowManagerSlotPoint, TextureBuffer(DummyTexture), TextureBuffer(ShadowMap), ShadeEffect, Cam, EntityX(OBJ, True, 0.0), EntityY(OBJ, True, 0.0), EntityZ(OBJ, True, 0.0), EntityX(OBJ, True, 1.0), EntityY(OBJ, True, 1.0), EntityZ(OBJ, True, 1.0), Range)
-			ScaledNormalOffset = 2.0 * DEFERRED_LIGHT_POINT_CULLING_SCALE_TAN * Range
+			ScaledNormalOffset = 2.0 * 1.0 * Range
 			ScaledNormalOffset *= NORMAL_OFFSET
 			EffectFloat(ShadeEffect, "NormalOffset", ScaledNormalOffset)
 			EffectInt(ShadeEffect, "ShadowMapAddress", 3)
@@ -1009,6 +1000,14 @@ Function RenderShadowMap%(ShadeEffect%, Cam%, ShadowMap%, LType%, OBJ%, Range#, 
 			ScaledNormalOffset *= NORMAL_OFFSET
 			EffectFloat(ShadeEffect, "NormalOffset", ScaledNormalOffset)
 			EffectInt(ShadeEffect, "ShadowMapAddress", 3)
+			;[End Block]
+		Case DEFERRED_LIGHT_DIRECTIONAL
+			;[Block]
+			ShadowManagerSetParams(SHADOW_BIAS * 0.01, SLOPE_BIAS, 16, CurrentTween)
+			ShadowManagerRenderDir(ShadowManagerSlotDir, TextureBuffer(DummyTexture), TextureBuffer(ShadowMap), ShadeEffect, Cam, EntityX(OBJ, True, 0.0), EntityY(OBJ, True, 0.0), EntityZ(OBJ, True, 0.0), EntityPitch(OBJ, True, 0.0), EntityYaw(OBJ, True, 0.0), EntityX(OBJ, True, 1.0), EntityY(OBJ, True, 1.0), EntityZ(OBJ, True, 1.0), EntityPitch(OBJ, True, 1.0), EntityYaw(OBJ, True, 1.0), DIRECTIONAL_LIGHT_EXTRUSION, DIRLIGHT_SHADOW_CASCADES, DIRLIGHT_SHADOW_SPLIT_LAMBDA, CurrentCameraFar)
+			EffectInt(ShadeEffect, "ShadowMapAddress", 4)
+			EffectMatrix(ShadeEffect, "CascadeView", CurrentView)
+			EffectFloat(ShadeEffect, "NormalOffset", 0)
 			;[End Block]
 	End Select
 	
@@ -1340,10 +1339,6 @@ End Function
 
 Function GetShadeLight%(LType%)
 	Select LType
-		Case DEFERRED_LIGHT_DIRECTIONAL
-			;[Block]
-			Return(DEFERRED_SHADE_DIRLIGHT)
-			;[End Block]
 		Case DEFERRED_LIGHT_POINT
 			;[Block]
 			Return(DEFERRED_SHADE_POINTLIGHT)
@@ -1351,6 +1346,10 @@ Function GetShadeLight%(LType%)
 		Case DEFERRED_LIGHT_SPOT
 			;[Block]
 			Return(DEFERRED_SHADE_SPOTLIGHT)
+			;[End Block]
+		Case DEFERRED_LIGHT_DIRECTIONAL
+			;[Block]
+			Return(DEFERRED_SHADE_DIRLIGHT)
 			;[End Block]
 	End Select
 End Function

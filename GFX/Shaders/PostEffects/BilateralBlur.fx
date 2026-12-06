@@ -14,12 +14,12 @@ uniform float FarClip;
 uniform float4x4 InvViewProj;
 uniform float2 LowResTexelSize;
 
-static const int MAX_WEIGHTS = 9;
+static const int MAX_WEIGHTS = 7;
 static const float offsets[MAX_WEIGHTS] = {
-    4.0, 3.0, 2.0, 1.0, 0.0, -1.0, -2.0, -3.0, -4.0
+	3.0, 2.0, 1.0, 0.0, -1.0, -2.0, -3.0
 };
 static const float weights[MAX_WEIGHTS] = {
-    0.052, 0.092, 0.122, 0.152, 0.162, 0.152, 0.122, 0.092, 0.052
+	0.070, 0.131, 0.190, 0.218, 0.190, 0.131, 0.070
 };
 	
 static const float DEPTH_FALLOFF = 2.f;
@@ -46,98 +46,92 @@ PS_INPUT VertexProcess(VS_INPUT input)
 
 inline float3 GetPosition(in float2 uv)
 {
-	return GetWorldPosition(uv, Sample2D(DepthMap, uv).r, InvViewProj);
-}
-
-inline float GetLength(float3 src, float3 dest)
-{
-    return length(src - dest);
+	return GetWorldPosition(uv, Sample2DLod0(DepthMap, uv).r, InvViewProj);
 }
 
 float4 BilateralProcess(PS_INPUT input) : OUTPUT(0)
 {
-	float depth = GetLength(CameraPosition, GetPosition(input.TexCoord));
+	float depth = length(CameraPosition - GetPosition(input.TexCoord));
 	return float4(depth, 0, 0, 1);
 }
 
 float4 NormalProcess(PS_INPUT input) : OUTPUT(0)
 {
-	return normalize(Sample2D(NormalMap, input.TexCoord));
+	return normalize(Sample2DLod0(NormalMap, input.TexCoord));
 }
 
 float4 BlurProcess(PS_INPUT input) : OUTPUT(0)
 {
-    float centerDepth = Sample2D(DepthMap, input.TexCoord).r;
-    float3 centerNormal = normalize(Sample2D(NormalMap, input.TexCoord).xyz);
+	float centerDepth = Sample2DLod0(DepthMap, input.TexCoord).r;
+	float3 centerNormal = normalize(Sample2DLod0(NormalMap, input.TexCoord).xyz);
 
-    float3 accColor = Sample2D(ColorMap, input.TexCoord).rgb * 0.0001;
-    float totalWeight = 0.0001;
+	float3 accColor = Sample2DLod0(ColorMap, input.TexCoord).rgb * 0.0001;
+	float totalWeight = 0.0001;
 	
 	float far = step(FarClip * 0.9, centerDepth);
 
-    [unroll]
-    for (int i = 0; i < MAX_WEIGHTS; i++)
-    {
-        float2 tex = input.TexCoord + BlurInvSize * offsets[i];
+	[unroll]
+	for (int i = 0; i < MAX_WEIGHTS; i++)
+	{
+		float2 tex = input.TexCoord + BlurInvSize * offsets[i];
 
-        float neighborDepth = Sample2D(DepthMap, tex).r;
-        float3 neighborNormal = normalize(Sample2D(NormalMap, tex).xyz);
+		float neighborDepth = Sample2DLod0(DepthMap, tex).r;
+		float3 neighborNormal = normalize(Sample2DLod0(NormalMap, tex).xyz);
 		
-        float depthDiff = abs(centerDepth - neighborDepth);
-        float normalizedDiff = depthDiff / (centerDepth + 0.0001);
-        float rangeWeight = saturate(1.0f - normalizedDiff * DEPTH_FALLOFF);
-        float normalWeight = saturate(dot(centerNormal, neighborNormal)) + 0.00001;
+		float depthDiff = abs(centerDepth - neighborDepth);
+		float normalizedDiff = depthDiff / (centerDepth + 0.0001);
+		float rangeWeight = saturate(1.0f - normalizedDiff * DEPTH_FALLOFF);
+		float normalWeight = saturate(dot(centerNormal, neighborNormal)) + 0.00001;
 		float geoWeight = rangeWeight * normalWeight;
 		float neighborfar = step(FarClip * 0.9, neighborDepth);
-        float weight = weights[i] * lerp(geoWeight, neighborfar, far);
+		float weight = weights[i] * lerp(geoWeight, neighborfar, far);
 		
-        accColor += weight * Sample2D(ColorMap, tex).rgb;
-        totalWeight += weight;
-    }
+		accColor += weight * Sample2DLod0(ColorMap, tex).rgb;
+		totalWeight += weight;
+	}
 
-    return float4(accColor / totalWeight, 1.0);
+	return float4(accColor / totalWeight, 1.0);
 }
 
 float4 FinalProcess(PS_INPUT input) : OUTPUT(0)
 {
-    float fullResDepth = Sample2D(DepthMap, input.TexCoord).r;
-	float3 centerColor = Sample2D(ColorMap, input.TexCoord).rgb;
+	float fullResDepth = Sample2DLod0(DepthMap, input.TexCoord).r;
+	float3 centerColor = Sample2DLod0(ColorMap, input.TexCoord).rgb;
+	float3 fullResNormal = normalize(Sample2DLod0(NormalMap, input.TexCoord).xyz);
 	
-    float3 fullResNormal = normalize(Sample2D(NormalMap, input.TexCoord).xyz);
-    
-    float2 lowResUV = input.TexCoord; 
-    float2 base_uv = floor(lowResUV / LowResTexelSize - 0.5) * LowResTexelSize + 0.5 * LowResTexelSize;
+	float2 lowResUV = input.TexCoord; 
+	float2 base_uv = floor(lowResUV / LowResTexelSize - 0.5) * LowResTexelSize + 0.5 * LowResTexelSize;
 
 	float3 totalColor = centerColor * 0.0001;
-    float totalWeight = 0.0001;
+	float totalWeight = 0.0001;
 
-    [unroll]
-    for(int i = 0; i < 4; i++)
-    {
-        float2 offset = float2(i % 2, i / 2) * LowResTexelSize;
-        float2 sampleUV = base_uv + offset;
+	[unroll]
+	for (int i = 0; i < 4; i++)
+	{
+		float2 offset = float2(i % 2, i / 2) * LowResTexelSize;
+		float2 sampleUV = base_uv + offset;
 
-        float3 low = Sample2D(ColorMap, sampleUV).rgb;
-        float depthLow = Sample2D(DepthMapLow, sampleUV).r; 
-        float3 normalLow = normalize(Sample2D(NormalMapLow, sampleUV).xyz);
+		float3 low = Sample2DLod0(ColorMap, sampleUV).rgb;
+		float depthLow = Sample2DLod0(DepthMapLow, sampleUV).r; 
+		float3 normalLow = normalize(Sample2DLod0(NormalMapLow, sampleUV).xyz);
 
-        float depthDiff = abs(fullResDepth - depthLow);
-        float normalDiff = saturate(dot(fullResNormal, normalLow));
+		float depthDiff = abs(fullResDepth - depthLow);
+		float normalDiff = saturate(dot(fullResNormal, normalLow));
 
-        float weight = pow(normalDiff, 8.0) * exp(-depthDiff * DEPTH_FALLOFF);
+		float weight = pow(normalDiff, 8.0) * exp(-depthDiff * DEPTH_FALLOFF);
 
-        totalColor += low * weight;
-        totalWeight += weight;
-    }
+		totalColor += low * weight;
+		totalWeight += weight;
+	}
 
 	float far = step(fullResDepth, FarClip - 0.01);
-    float3 finalColor = totalColor / totalWeight;
-    return float4(lerp(centerColor, finalColor, far), 1.0);
+	float3 finalColor = totalColor / totalWeight;
+	return float4(lerp(centerColor, finalColor, far), 1.0);
 }
 
 float4 FinalSimpleProcess(PS_INPUT input) : OUTPUT(0)
 {
-    return float4(Sample2D(ColorMap, input.TexCoord).rgb, 1.0);
+	return float4(Sample2DLod0(ColorMap, input.TexCoord).rgb, 1.0);
 }
 
 technique Normal

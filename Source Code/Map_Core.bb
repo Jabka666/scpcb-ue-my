@@ -160,29 +160,26 @@ Function UpdateProps%()
 	
 	If BreachTime > 0
 		Local Seconds% = BreachTime Mod 60
-		Local Minutes% = BreachTime / 60
-		Local Hours% = Minutes / 60
 		
-		Minutes -= (Hours * 60)
-		
-		Local SecondsAngle% = Seconds * 6.0
-		Local MinuteAngle% = Minutes * 6.0
-		Local HourAngle% = ((Hours Mod 12) + Minutes / 60.0) * 30.0
-		Local PlaySnd% = (Seconds <> PrevBreachSeconds)
-		
-		PrevBreachSeconds = Seconds
-	EndIf
-	
-	For pw.PropWatches = Each PropWatches
-		If pw\room = PlayerRoom Lor pw\room\Dist < 6.0
-			If PlaySnd
-				RotateEntity(pw\SecondsArrow, 0.0, -SecondsAngle, 0.0)
-				RotateEntity(pw\MinutesArrow, 0.0, -MinuteAngle, 0.0)
-				RotateEntity(pw\HoursArrow, 0.0, -HourAngle, 0.0)
-				PlaySoundEx(snd_I\WatchesSFX, Camera, pw\OBJ, 4.0, 0.6)
-			EndIf
+		If Seconds <> PrevBreachSeconds
+			PrevBreachSeconds = Seconds
+			
+			Local Minutes% = (BreachTime / 60) Mod 60
+			Local Hours% = BreachTime / 3600
+			Local SecondsAngle# = Seconds * 6.0
+			Local MinuteAngle# = Minutes * 6.0
+			Local HourAngle# = ((Hours Mod 12) + Minutes / 60.0) * 30.0
+			
+			For pw.PropWatches = Each PropWatches
+				If pw\room = PlayerRoom Lor pw\room\Dist < 6.0
+					RotateEntity(pw\SecondsArrow, 0.0, -SecondsAngle, 0.0)
+					RotateEntity(pw\MinutesArrow, 0.0, -MinuteAngle, 0.0)
+					RotateEntity(pw\HoursArrow, 0.0, -HourAngle, 0.0)
+					PlaySoundEx(snd_I\WatchesSFX, Camera, pw\OBJ, 4.0, 0.6)
+				EndIf
+			Next
 		EndIf
-	Next
+	EndIf
 	
 	If me\BigCameraShake > 0.0
 		For pl.PropLamps = Each PropLamps
@@ -4385,6 +4382,7 @@ Type Decals
 	Field BlendMode%, FX%
 	Field R%, G%, B%
 	Field Timer#, LifeTime#
+	Field IsDecalOnFloor%
 	Field room.Rooms
 End Type
 
@@ -4436,6 +4434,7 @@ Function CreateDecal.Decals(ID%, x#, y#, z#, Pitch#, Yaw#, Roll#, Size# = 1.0, A
 	de\FX = FX : de\BlendMode = BlendMode
 	de\R = R : de\G = G : de\B = B
 	de\MaxSize = 1.0
+	de\IsDecalOnFloor = (Pitch = 90.0)
 	
 	de\OBJ = CopyInstanced(FindDecalBase(ID, FX, BlendMode))
 	PositionEntity(de\OBJ, x, y, z, True)
@@ -4539,7 +4538,7 @@ Function UpdateDecals%()
 			Local Dist# = DistanceSquared(EntityX(me\Collider), EntityX(de\OBJ, True), EntityZ(me\Collider), EntityZ(de\OBJ, True))
 			Local ActualSize# = (de\Size * 0.8) * (de\Size * 0.8)
 			
-			If (Dist < ActualSize) And (Int(EntityPitch(de\OBJ, True)) = 90.0) And IsEqual(EntityY(me\Collider) - 0.3, DecalPosY, 0.05)
+			If (Dist < ActualSize) And de\IsDecalOnFloor And IsEqual(EntityY(me\Collider) - 0.3, DecalPosY, 0.05)
 				Select de\ID
 					Case DECAL_CORROSIVE_1
 						;[Block]

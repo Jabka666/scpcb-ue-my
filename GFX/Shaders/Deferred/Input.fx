@@ -81,8 +81,8 @@ struct VS_INPUT_GBUFFER
 	float4 VertexColor : COLOR0;
 
 	float4 IM1 : TEXCOORD4;
-	float4 IM2 	: TEXCOORD5;
-	float4 IM3 	: TEXCOORD6;
+	float4 IM2 : TEXCOORD5;
+	float4 IM3 : TEXCOORD6;
 	float4 Color : COLOR1;
 };
 
@@ -121,24 +121,24 @@ struct DeferredOutput
 inline void GetVertexData(in VS_INPUT_GBUFFER input, inout VS_OUTPUT_DEFERRED output, float4x3 WorldTransform)
 {
 	#ifdef LOCALTRANSFORM
-        float3 localPos = mul(input.Pos, WorldTransform);
-        output.WorldPos = localPos + EyePos; 
-        float4x4 matViewStatic = View;
-        matViewStatic[3][0] = 0;
-        matViewStatic[3][1] = 0;
-        matViewStatic[3][2] = 0;
-        output.Pos = mul(float4(localPos, 1), mul(matViewStatic, Proj));
+		float3 localPos = mul(input.Pos, WorldTransform);
+		output.WorldPos = localPos + EyePos; 
+		float4x4 matViewStatic = View;
+		matViewStatic[3][0] = 0;
+		matViewStatic[3][1] = 0;
+		matViewStatic[3][2] = 0;
+		output.Pos = mul(float4(localPos, 1), mul(matViewStatic, Proj));
 	#else
-        output.WorldPos = mul(input.Pos, WorldTransform);
-        output.Pos = mul(float4(output.WorldPos, 1), ViewProj);
-    #endif
+		output.WorldPos = mul(input.Pos, WorldTransform);
+		output.Pos = mul(float4(output.WorldPos, 1), ViewProj);
+	#endif
 	
 	output.TexCoords = mul(float3(input.TexCoords, 1.0), TextureMatrix);
 
-	output.Normal = normalize(mul(input.Normal, WorldTransform));
+	output.Normal = mul(input.Normal, WorldTransform);
 	#if defined(NORMALMAP) || defined(HEIGHTMAP)
-		output.Tangent = normalize(mul(input.Tangent, WorldTransform));
-		output.Binormal = normalize(mul(input.Binormal, WorldTransform));
+		output.Tangent = mul(input.Tangent, WorldTransform);
+		output.Binormal = mul(input.Binormal, WorldTransform);
 	#endif
 
 	output.ScreenPosition = output.Pos;
@@ -192,35 +192,47 @@ VS_OUTPUT_DEFERRED VS_Skinned(VS_INPUT_GBUFFER input)
 inline void GetMaterial(in VS_OUTPUT_DEFERRED input, out float4 color, out float4 diffuse, out float3 normal, out float2 material, out float fogFactor)
 {
 	float2 texCoords = input.TexCoords;
+	float3 eyeDelta = EyePos - input.WorldPos;
+	float eyeDistSq = dot(eyeDelta, eyeDelta);
+	
 	#ifdef HEIGHTMAP
 		float2 dx = ddx(texCoords);
 		float2 dy = ddy(texCoords);
 		
 		#define SampleTexture(tex, uv) Sample2DGrad(tex, uv, dx, dy)
 
-		float3 N = normalize(input.Normal);
-		float3 T = normalize(input.Tangent);
-		float3 B = normalize(input.Binormal);
+		// Отключаем тяжелый Parallax Occlusion Mapping дальше 6.5 метров (42.25 в квадрате)
+		if (eyeDistSq < 42.25f)
+		{
+			float3 N = normalize(input.Normal);
+			float3 T = normalize(input.Tangent);
+			float3 B = normalize(input.Binormal);
 
-		T = normalize(T - dot(T, N) * N);
-		B = normalize(B - dot(B, N) * N - dot(B, T) * T);
-		
-		float3x3 TBN = float3x3(T, B, N);
+			T = normalize(T - dot(T, N) * N);
+			B = normalize(B - dot(B, N) * N - dot(B, T) * T);
+			
+			float3x3 TBN = float3x3(T, B, N);
+			float3 viewDirP = eyeDelta * rsqrt(max(eyeDistSq, 1e-8f));
+			float VdotN = dot(viewDirP, N);
+			float3 viewDirM = mul(TBN, viewDirP);
 
-		float3 viewDirP = normalize(EyePos - input.WorldPos);
-		float VdotN = dot(viewDirP, N);
-		float3 viewDirM = mul(TBN, viewDirP);
-
-		#ifdef D3D11
-			texCoords = ParallaxOcclusionMapping(tHeightMap, HeightMap, texCoords, viewDirM, VdotN, dx, dy);
-		#else
-			texCoords = ParallaxOcclusionMapping(HeightMap, texCoords, viewDirM, VdotN, dx, dy);
-		#endif
+			#ifdef D3D11
+				texCoords = ParallaxOcclusionMapping(tHeightMap, HeightMap, texCoords, viewDirM, VdotN, dx, dy);
+			#else
+				texCoords = ParallaxOcclusionMapping(HeightMap, texCoords, viewDirM, VdotN, dx, dy);
+			#endif
+		}
 	#else
 		#define SampleTexture(tex, uv) Sample2D(tex, uv)
 	#endif
 	
 	diffuse = SRGBToLinear(SampleTexture(DiffuseMap, texCoords));
+	
+	#ifdef D3D11
+		#ifdef MASKED
+			clip(diffuse.a - 0.5f);
+		#endif
+	#endif
 	
 	#ifdef ROUGHMAP
 		#ifdef ORM
@@ -231,15 +243,8 @@ inline void GetMaterial(in VS_OUTPUT_DEFERRED input, out float4 color, out float
 			// Deprecated RM: R - Roughness, B - Metalness
 			float4 MaterialData = SampleTexture(MaterialMap, texCoords);
 		#endif
-		
-		// Out: R - Roughness, G - Metalness, B - AO
 	#endif
 
-	#ifdef D3D11 // D3D9 has auto alpha test
-		#ifdef MASKED
-			clip(diffuse.a - 0.5f);
-		#endif
-	#endif
 	diffuse *= input.Color;
 
 	#ifdef NORMALMAP
@@ -261,22 +266,23 @@ inline void GetMaterial(in VS_OUTPUT_DEFERRED input, out float4 color, out float
 	material.x = clamp(material.x, 0.02, 1.0);
 	material.y = clamp(material.y, 0.0, 1.0);
 	
-	#ifdef FORWARD
-		float3 minReflectance = 0.04; 
-		float3 F0 = lerp(minReflectance, max(minReflectance, diffuse.rgb), material.y);
-	#endif
-
 	#ifndef FULLBRIGHT
 		float3 ambient = AmbientColor;
 	#else
-		float3 ambient = float3(1,1,1);
+		float3 ambient = float3(1.0, 1.0, 1.0);
+	#endif
+	
+	#ifdef DISABLEFOG
+		fogFactor = 0.0f;
+	#else
+		float eyeDist = sqrt(eyeDistSq);
 	#endif
 	
 	#if defined(EMISSIVEMAP)
 		float3 emissive = SampleTexture(EmissiveMap, texCoords).rgb;
 		
 		#ifdef EMISSIVECOLOR
-		emissive *= input.EmissiveColor;
+			emissive *= input.EmissiveColor.rgb;
 		#endif
 		
 		emissive = SRGBToLinear(emissive);
@@ -285,13 +291,11 @@ inline void GetMaterial(in VS_OUTPUT_DEFERRED input, out float4 color, out float
 			emissive *= EmissiveMultiply;
 		#endif
 
-		color = float4(diffuse.rgb * ambient * (1.0 - material.y), diffuse.a) + float4(emissive, 0.0);
+		color = float4(diffuse.rgb * ambient * (1.0 - material.y) + emissive, diffuse.a);
 
-		#ifdef DISABLEFOG
-			fogFactor = 0.0f;
-		#else
+		#ifndef DISABLEFOG
 			float near = lerp(FogPlane.x, FogPlane.y, GetIntensity(emissive) * 0.95);
-			fogFactor = saturate((distance(EyePos, input.WorldPos) - near) / (FogPlane.y - near));
+			fogFactor = saturate((eyeDist - near) / (FogPlane.y - near));
 		#endif
 	#else
 		color = float4(diffuse.rgb * ambient * (1.0 - material.y), diffuse.a);
@@ -300,38 +304,39 @@ inline void GetMaterial(in VS_OUTPUT_DEFERRED input, out float4 color, out float
 			color.rgb *= EmissiveMultiply;
 		#endif
 		
-		#ifdef DISABLEFOG
-			fogFactor = 0.0f;
-		#else
-			fogFactor = saturate((distance(EyePos, input.WorldPos) - FogPlane.x) / (FogPlane.y - FogPlane.x));
+		#ifndef DISABLEFOG
+			fogFactor = saturate((eyeDist - FogPlane.x) / (FogPlane.y - FogPlane.x));
 		#endif
 	#endif
 	
 	#ifdef FORWARD
-		const float3 eyeVector = normalize(EyePos - input.WorldPos);
+		float3 minReflectance = 0.04; 
+		float3 F0 = lerp(minReflectance, max(minReflectance, diffuse.rgb), material.y);
+		const float3 eyeVector = eyeDelta * rsqrt(max(eyeDistSq, 1e-8f));
 		const float3 lightVec = normalize(LightDirection);
 		color.rgb += CalculatePBRLight(lightVec, LightColor, eyeVector, normal, diffuse.rgb * (1.0 - material.y), F0, material.x);
-		color.rgb = LinearToSRGB(pow(max(ACESFilm(color.rgb), 0.0), 0.707));
+		float3 mapped = max(ACESFilm(color.rgb), 0.0);
+		color.rgb = LinearToSRGB(sqrt(mapped * sqrt(mapped)));
 	#else
 		#if defined(TRANSPARENT) && !defined(FULLBRIGHT)
-		float2 screenUV = GetScreenTexCoords(input.ScreenPosition) + halfPixel;
-		float3 sceneLight = Sample2DLod0(Lighting, screenUV).rgb;
-		float sceneDepth = Sample2DLod0(MRTDepth, screenUV).r;
-		float meshDepth = input.Depth.x / input.Depth.y;
-		
-		float n = ClipPlane.x;
-		float f = ClipPlane.y;
-		
-		#ifdef REVERSEDZ
-		float linearScene = (n * f) / (sceneDepth * (f - n) + n);
-		float linearMesh  = (n * f) / (meshDepth * (f - n) + n);
-		#else
-		float linearScene = (n * f) / (f - sceneDepth * (f - n));
-		float linearMesh  = (n * f) / (f - meshDepth * (f - n));
-		#endif
-		
-		float distanceFactor = saturate(1.0 - abs(linearScene - linearMesh) / 2.0);
-		color.rgb += diffuse.rgb * sceneLight * distanceFactor;
+			float2 screenUV = GetScreenTexCoords(input.ScreenPosition) + halfPixel;
+			float3 sceneLight = Sample2DLod0(Lighting, screenUV).rgb;
+			float sceneDepth = Sample2DLod0(MRTDepth, screenUV).r;
+			float meshDepth = input.Depth.x / input.Depth.y;
+			
+			float n = ClipPlane.x;
+			float f = ClipPlane.y;
+			
+			#ifdef REVERSEDZ
+				float linearScene = (n * f) / (sceneDepth * (f - n) + n);
+				float linearMesh  = (n * f) / (meshDepth * (f - n) + n);
+			#else
+				float linearScene = (n * f) / (f - sceneDepth * (f - n));
+				float linearMesh  = (n * f) / (f - meshDepth * (f - n));
+			#endif
+			
+			float distanceFactor = saturate(1.0 - abs(linearScene - linearMesh) * 0.5);
+			color.rgb += diffuse.rgb * sceneLight * distanceFactor;
 		#endif
 	#endif
 }
@@ -417,9 +422,9 @@ float4 PS_DepthHack(VS_OUTPUT_DEFERRED input) : OUTPUT(0)
 #ifdef D3D11
 DepthStencilState AlwaysDepth
 {
-    DepthEnable = TRUE;
-    DepthWriteMask = ALL; 
-    DepthFunc = Always; 
+	DepthEnable = TRUE;
+	DepthWriteMask = ALL;
+	DepthFunc = Always;
 };
 #endif
 

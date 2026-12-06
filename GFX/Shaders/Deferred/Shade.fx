@@ -660,7 +660,7 @@ LightOutput ProcessLight(PS_INPUT input)
 	float3 minReflectance = 0.04; 
 	float3 F0 = lerp(minReflectance, max(minReflectance, diffuse), metallic);
 	
-	float3 light = CalculatePBRLight(lightVec, color, eyeVector, normal, diffuse * (1.0 - metallic), F0, roughness, LightLength, LightDirection);
+	float3 light = (diff > 0.0005 && dot(color, color) > 0.0001) ? CalculatePBRLight(lightVec, color, eyeVector, normal, diffuse * (1.0 - metallic), F0, roughness, LightLength, LightDirection) : float3(0.0, 0.0, 0.0);
 	
 	lighting.Color = float4(light * diff, 1.0f);
 

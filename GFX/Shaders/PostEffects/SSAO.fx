@@ -9,7 +9,7 @@
 #include "..\Deferred\Tools.fx"
 
 #define NUM_SAMPLES 4
-static const float INV_SAMPLES = 1.0 / (NUM_SAMPLES * 4);
+static const float INV_SAMPLES = 1.0 / (NUM_SAMPLES * 4.0);
 
 uniform float SSAOStrength = 1.f;
 uniform float SSAORadius = 0.15f;
@@ -20,13 +20,14 @@ uniform float4x4 InvViewProj;
 uniform float3 CameraPosition;
 uniform float FarClip;
 static const float FarClipSqr = FarClip * FarClip;
+static const float SSAOMaxDistanceSqr = SSAOMaxDistance * SSAOMaxDistance;
 
 static const float2 SSAOSamples[NUM_SAMPLES] =
 {
-	float2(1,0),
-	float2(-1,0), 
-	float2(0,1),
-	float2(0,-1)
+	float2(1, 0),
+	float2(-1, 0), 
+	float2(0, 1),
+	float2(0, -1)
 };
 
 DeclareSampler(ColorMap, 0, BLITZ_FILTER_LINEAR, BLITZ_ADDR_CLAMP, BLITZ_ADDR_CLAMP, 0.0, 1);
@@ -54,40 +55,39 @@ PS_INPUT VertexProcess(VS_INPUT input)
 
 inline float3 GetPosition(in float2 uv)
 {
-	return GetWorldPosition(uv, Sample2D(DepthMap, uv).r, InvViewProj);
-}
-
-inline float GetLength(float3 src, float3 dest)
-{
-	const float3 diff = src - dest;
-    return dot(diff, diff); 
+	return GetWorldPosition(uv, Sample2DLod0(DepthMap, uv).r, InvViewProj);
 }
 
 inline float CalculateAO(in float2 centerUV, in float2 uv, in float3 position, in float3 normal) 
 {
 	float3 diff = GetPosition(centerUV + uv) - position; 
-	float scale = length(diff);
+	float distSq = dot(diff, diff);
+	if (distSq >= SSAOMaxDistanceSqr || distSq <= 1e-8f) return 0.0f;
+	
+	float invScale = rsqrt(distSq);
+	float scale = distSq * invScale;
 	float falloff = smoothstep(SSAOMaxDistance, 0.0, scale);
-	float3 nd = diff / scale;
+	float3 nd = diff * invScale;
 	return saturate(dot(normal, nd) - SSAOBias) * falloff * SSAOStrength;
 }
 
 float4 SSAOProcess(PS_INPUT input) : OUTPUT(0)
 { 
 	float3 position = GetPosition(input.TexCoord); 
-	float len = GetLength(CameraPosition, position);
-	if(len > FarClipSqr) return 1.0;
+	float3 camDelta = CameraPosition - position;
+	float lenSq = dot(camDelta, camDelta);
+	if (lenSq > FarClipSqr) return 1.0;
 
-	float3 normal = normalize(Sample2D(NormalMap, input.TexCoord).xyz);
-	float noise = InterleavedGradientNoise(input.TexCoord * (ScreenSize / 8));
+	float3 normal = normalize(Sample2DLod0(NormalMap, input.TexCoord).xyz);
+	float noise = InterleavedGradientNoise(input.TexCoord * (ScreenSize * 0.125));
 	float2 randomNormal;
 	sincos(noise * 6.283185, randomNormal.y, randomNormal.x);
 
-	float radius = max(SSAORadius / sqrt(len), 8 / ScreenSize);
-	
+	float2 radius = max(SSAORadius * rsqrt(max(lenSq, 1e-6f)), 8.0 / ScreenSize);
 	float ao = 0.0f; 
 
-	[unroll]for (int j = 0; j < NUM_SAMPLES; ++j) 
+	[unroll]
+	for (int j = 0; j < NUM_SAMPLES; ++j) 
 	{
 		float2 coord1 = reflect(SSAOSamples[j], randomNormal) * radius; 
 		float2 coord2 = float2(coord1.x * 0.7 - coord1.y * 0.7, coord1.x * 0.7 + coord1.y * 0.7); 
@@ -98,7 +98,7 @@ float4 SSAOProcess(PS_INPUT input) : OUTPUT(0)
 		ao += CalculateAO(input.TexCoord, coord2, position, normal);
 	}
 	
-	return lerp(1.0 - ao * INV_SAMPLES, 1.0, 1.0 - GetFade(len, FarClipSqr * 0.8, FarClipSqr));
+	return lerp(1.0 - ao * INV_SAMPLES, 1.0, 1.0 - GetFade(lenSq, FarClipSqr * 0.8, FarClipSqr));
 }
 
 technique SSAO
