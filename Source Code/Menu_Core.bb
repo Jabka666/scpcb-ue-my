@@ -72,7 +72,7 @@ Function InitMainMenuAssets%()
 	mm.MainMenu = New MainMenu
 	mma.MainMenuAssets = New MainMenuAssets
 	mma\ChallengeNameFont = LoadChallengeMenuFont(28 * MenuScale, 376 * MenuScale, (Challenge_Icon_Size - 12) * MenuScale)
-	mma\ChallengeHeadingFont = LoadChallengeMenuFont(34 * MenuScale, 376 * MenuScale, 54 * MenuScale, True)
+	mma\ChallengeHeadingFont = LoadChallengeMenuFont(30 * MenuScale, 376 * MenuScale, 54 * MenuScale, True)
 	mma\QuitConfirmFont = LoadFont_Strict(FontsPath + GetFileLocalString(FontsFile, "Default_Big", "File"), 46)
 	SetFontEx(fo\FontID[Font_Default])
 	
