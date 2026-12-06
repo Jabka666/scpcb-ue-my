@@ -1,6 +1,7 @@
 {v2.3 DX11}
 
 [Global]
+- Added five challenges to the main menu: "No Running", "30 Minutes", "One Slot", "Doors Won't Save You", and "Keycards Only".
 - Added a new ending obtainable at Gates A and B by using SCP-268.
 - Added an auto-pause when reading documents or viewing chat screens (can be disabled in the settings).
 - Added a rare secret video after loading a save from the death screen.
