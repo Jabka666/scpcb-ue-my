@@ -4387,7 +4387,7 @@ Function UpdateGUI%()
 					If mo\MouseUp1
 						mo\MouseUp1 = False
 						If d_I\ClosestDoor <> Null
-							If d_I\ClosestDoor\Code <> 0
+							If d_I\ClosestDoor\Code <> 0 And ((Not d_I\ClosestDoor\Open) Or CanCloseDoor(d_I\ClosestDoor))
 								d_I\SelectedDoor = d_I\ClosestDoor
 							ElseIf me\Playable = 2
 								UseDoor()

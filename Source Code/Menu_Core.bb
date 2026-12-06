@@ -310,7 +310,7 @@ Function UpdateMainMenu%()
 							Local ChallengeY% = y + (Challenge_Row_Y + Challenge_Row_Step * (i - 1)) * MenuScale
 							Local IconClicked% = UpdateMenuButton(x + 20 * MenuScale, ChallengeY, Challenge_Icon_Size * MenuScale, Challenge_Icon_Size * MenuScale, "", Font_Default, False, False, 255, 255, 255, CompletedChallenges[i])
 							If UpdateMenuButton(x + 78 * MenuScale, ChallengeY, Width - 98 * MenuScale, Challenge_Icon_Size * MenuScale, "") Or IconClicked
-								PrepareNewGameMenu(i = Challenge_No_Running Or i = Challenge_One_Slot Or i = Challenge_30_Minutes Or i = Challenge_Keycards_Only)
+								PrepareNewGameMenu()
 								Local Preset.Difficulty = difficulties[DIFFICULTY_ESOTERIC]
 								mm\ChallengeDifficulty = CreateDifficulty("", "", Preset\AggressiveNPCs, Preset\InventorySlots, Preset\SaveType, Preset\OtherFactors, 0, 0, 0, True)
 								If i = Challenge_One_Slot Then mm\ChallengeDifficulty\InventorySlots = 1
@@ -404,7 +404,7 @@ Function UpdateMainMenu%()
 							mm\MainMenuTab = MainMenuTab_Load_Map
 						EndIf
 						
-						If UpdateMenuButton(x + 420 * MenuScale, y + Height + 20 * MenuScale, 160 * MenuScale, 75 * MenuScale, GetLocalString("menu", "start"), Font_Default, False, (mm\SelectedChallenge <> 0 And mm\SelectedChallenge <> Challenge_No_Running And mm\SelectedChallenge <> Challenge_One_Slot And mm\SelectedChallenge <> Challenge_30_Minutes And mm\SelectedChallenge <> Challenge_Keycards_Only))
+						If UpdateMenuButton(x + 420 * MenuScale, y + Height + 20 * MenuScale, 160 * MenuScale, 75 * MenuScale, GetLocalString("menu", "start"))
 							If CurrSave\Name = "" Then CurrSave\Name = ConvertToANSI(GetLocalString("save", "untitled"))
 							CurrSave\Name = Trim(CurrSave\Name)
 							
@@ -482,10 +482,11 @@ Function UpdateMainMenu%()
 								If i > 0 Then CurrSave = After CurrSave
 								If CurrSave = Null Then Exit
 								If i >= (5 * mm\CurrMenuPage)
+									Local SaveButtonY% = y + (20 - 10 * (CurrSave\Challenge <> 0)) * MenuScale
 									If DelSave = Null
 										If CurrSave\Version <> VersionNumber
-											UpdateMenuButton(x + 300 * MenuScale, y + 20 * MenuScale, 100 * MenuScale, 30 * MenuScale, GetLocalString("menu", "btnload"), Font_Default, False, True, 255, 0, 0)
-										ElseIf UpdateMenuButton(x + 300 * MenuScale, y + 20 * MenuScale, 100 * MenuScale, 30 * MenuScale, GetLocalString("menu", "btnload"))
+											UpdateMenuButton(x + 300 * MenuScale, SaveButtonY, 100 * MenuScale, 30 * MenuScale, GetLocalString("menu", "btnload"), Font_Default, False, True, 255, 0, 0)
+										ElseIf UpdateMenuButton(x + 300 * MenuScale, SaveButtonY, 100 * MenuScale, 30 * MenuScale, GetLocalString("menu", "btnload"))
 											LoadEntities()
 											LoadSounds()
 											LoadGame(CurrSave\Name)
@@ -495,17 +496,17 @@ Function UpdateMainMenu%()
 											Return
 										EndIf
 										
-										If UpdateMenuButton(x + 420 * MenuScale, y + 20 * MenuScale, 100 * MenuScale, 30 * MenuScale, GetLocalString("menu", "delete"))
+										If UpdateMenuButton(x + 420 * MenuScale, SaveButtonY, 100 * MenuScale, 30 * MenuScale, GetLocalString("menu", "delete"))
 											DelSave = CurrSave
 											Exit
 										EndIf
 									Else
 										If CurrSave\Version <> VersionNumber
-											UpdateMenuButton(x + 300 * MenuScale, y + 20 * MenuScale, 100 * MenuScale, 30 * MenuScale, GetLocalString("menu", "btnload"), Font_Default, False, True, 255, 0, 0)
+											UpdateMenuButton(x + 300 * MenuScale, SaveButtonY, 100 * MenuScale, 30 * MenuScale, GetLocalString("menu", "btnload"), Font_Default, False, True, 255, 0, 0)
 										Else
-											UpdateMenuButton(x + 300 * MenuScale, y + 20 * MenuScale, 100 * MenuScale, 30 * MenuScale, GetLocalString("menu", "btnload"), Font_Default, False, True)
+											UpdateMenuButton(x + 300 * MenuScale, SaveButtonY, 100 * MenuScale, 30 * MenuScale, GetLocalString("menu", "btnload"), Font_Default, False, True)
 										EndIf
-										UpdateMenuButton(x + 420 * MenuScale, y + 20 * MenuScale, 100 * MenuScale, 30 * MenuScale, GetLocalString("menu", "delete"), Font_Default, False, True)
+										UpdateMenuButton(x + 420 * MenuScale, SaveButtonY, 100 * MenuScale, 30 * MenuScale, GetLocalString("menu", "delete"), Font_Default, False, True)
 									EndIf
 									If CurrSave = Last Save Then Exit
 									y += 80 * MenuScale
@@ -1433,7 +1434,8 @@ Function RenderMainMenu%()
 									Next
 								EndIf
 								If CurrSave\Challenge <> 0
-									TextEx(x + 150 * MenuScale, y + 50 * MenuScale, ChallengeName(CurrSave\Challenge))
+									Local SaveChallengeName$ = ChallengeName(CurrSave\Challenge)
+									TextEx(x + 520 * MenuScale - StringWidth(SaveChallengeName), y + 50 * MenuScale, SaveChallengeName)
 								Else
 									TextEx(x + 150 * MenuScale, y + 50 * MenuScale, CurrSave\Difficulty)
 								EndIf
