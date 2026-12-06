@@ -474,7 +474,7 @@ Function UpdateEvent_Cont1_173%(e.Events)
 						
 						If e\room\NPC[2]\State <> 1.0 And (Not me\Terminated)
 							If EntityZ(e\room\NPC[2]\Collider) < e\room\z + 898.0 * RoomScale
-								e\room\RoomDoors[3]\Open = False
+								e\room\RoomDoors[3]\Open = False ; ~ Closing this door advances the breach scene.
 								me\LightBlink = 3.0
 								me\BlinkTimer = -10.0
 								PlaySound_Strict(snd_I\LightSFX[Rand(0, 2)])
@@ -483,7 +483,7 @@ Function UpdateEvent_Cont1_173%(e.Events)
 									PositionEntity(n_I\Curr173\Collider, EntityX(me\Collider), EntityY(me\Collider), EntityZ(me\Collider))
 								Else
 									PlaySoundEx(snd_I\StoneDragSFX, Camera, n_I\Curr173\Collider)
-									CreateHintMsg(Format(GetLocalString("msg", "run"), key\Name[key\SPRINT]), 6.0, True)
+									If ActiveChallenge <> Challenge_No_Running Then CreateHintMsg(Format(GetLocalString("msg", "run"), key\Name[key\SPRINT]), 6.0, True)
 									PositionEntity(n_I\Curr173\Collider, 0.0, -500.0, 0.0)
 								EndIf
 								ResetEntity(n_I\Curr173\Collider)
@@ -907,6 +907,8 @@ Function UpdateEvent_Cont1_173_Intro%(e.Events)
 						EndIf
 						CameraPitch = 0.0
 						RotateEntity(me\Collider, 0.0, EntityYaw(Camera), 0.0)
+					ElseIf e\EventState2 < 50.0 And ActiveChallenge = Challenge_Keycards_Only
+						e\EventState2 = 50.0
 					ElseIf e\EventState2 < 30.0
 						If Inventory(0) <> Null
 							e\EventState2 = 30.0
@@ -948,7 +950,7 @@ Function UpdateEvent_Cont1_173_Intro%(e.Events)
 							ShowEntity(e\room\NPC[i]\OBJ)
 						Next
 						
-						OpenCloseDoor(e\room\RoomDoors[4])
+						OpenCloseDoor(e\room\RoomDoors[4], True, False, True)
 						
 						e\EventState = INTRO_CELL_OPENED
 					EndIf
@@ -963,7 +965,7 @@ Function UpdateEvent_Cont1_173_Intro%(e.Events)
 							LoadNPCSound(e\room\NPC[3], "SFX\Room\Intro\Guard\Ulgrin\Escort" + Rand(0, 1) + ".ogg")
 							e\room\NPC[3]\SoundCHN = PlaySoundEx(e\room\NPC[3]\Sound, Camera, e\room\NPC[3]\Collider, 10.0, 1.0, True)
 							
-							OpenCloseDoor(e\room\RoomDoors[4])
+							OpenCloseDoor(e\room\RoomDoors[4], True, False, True)
 						EndIf
 						If (Not ChannelPlaying(e\room\NPC[3]\SoundCHN))
 							FreeEntity(e\room\Objects[3]) : e\room\Objects[3] = 0
@@ -992,7 +994,7 @@ Function UpdateEvent_Cont1_173_Intro%(e.Events)
 							e\room\NPC[3]\SoundCHN = PlaySoundEx(e\room\NPC[3]\Sound, Camera, e\room\NPC[3]\Collider, 10.0, 1.0, True)
 						ElseIf e\EventState2 >= 630.0
 							PositionEntity(me\Collider, EntityX(me\Collider), EntityY(me\Collider), Min(EntityZ(me\Collider), e\room\z + 490.0 * RoomScale))
-							If e\room\RoomDoors[4]\Open Then OpenCloseDoor(e\room\RoomDoors[4])
+							If e\room\RoomDoors[4]\Open Then OpenCloseDoor(e\room\RoomDoors[4], True, False, True)
 							If e\room\RoomEmitters[0] = Null	
 								e\room\RoomEmitters.Emitter[0] = SetEmitter(e\room, e\room\x - 4191.0 * RoomScale, e\room\y + 373.0 * RoomScale, e\room\z + 159.0 * RoomScale, 5)
 								e\room\RoomEmitters[0]\State = 1
@@ -1107,7 +1109,7 @@ Function UpdateEvent_Cont1_173_Intro%(e.Events)
 						If (Not ChannelPlaying(e\room\NPC[7]\SoundCHN)) Then e\room\NPC[7]\SoundCHN = PlaySoundEx(e\room\NPC[7]\Sound, Camera, e\room\NPC[7]\Collider, 7.0, 1.0, True)
 						If EntityZ(e\room\NPC[6]\Collider) > e\room\z - 64.0 * RoomScale
 							RotateEntity(e\room\NPC[6]\Collider, 0.0, CurveAngle(-90.0, EntityYaw(e\room\NPC[6]\Collider), 15.0), 0.0)
-							If e\room\RoomDoors[5]\Open Then OpenCloseDoor(e\room\RoomDoors[5])
+							If e\room\RoomDoors[5]\Open Then OpenCloseDoor(e\room\RoomDoors[5], True, False, True)
 							If e\room\RoomDoors[5]\OpenState < 1.0
 								e\room\NPC[6]\State = -1.0 : e\room\NPC[6]\CurrSpeed = 0.0
 								HideEntity(e\room\NPC[6]\OBJ)
@@ -1168,7 +1170,7 @@ Function UpdateEvent_Cont1_173_Intro%(e.Events)
 								
 								e\room\NPC[4]\State = 9.0
 								
-								OpenCloseDoor(e\room\RoomDoors[3])
+								OpenCloseDoor(e\room\RoomDoors[3], True, False, True)
 								
 								FreeEntity(e\room\Objects[4]) : e\room\Objects[4] = 0
 								
@@ -1204,10 +1206,22 @@ Function UpdateEvent_Cont1_173_Intro%(e.Events)
 							AnimateNPC(e\room\NPC[3], 483.0, 607.0, 0.2)
 							If EntityDistanceSquared(me\Collider, e\room\NPC[3]\Collider) < 2.25
 								If EntityInView(e\room\NPC[3]\OBJ, Camera)
-									HandEntity = e\room\NPC[3]\OBJ
-									If mo\MouseHit1
-										SelectedItem = CreateItem("Testing Brief", it_paper, 0.0, 0.0, 0.0)
-										PickItem(SelectedItem)
+									If ActiveChallenge <> Challenge_Keycards_Only Then HandEntity = e\room\NPC[3]\OBJ
+									If mo\MouseHit1 Or ActiveChallenge = Challenge_Keycards_Only
+										If ActiveChallenge <> Challenge_Keycards_Only
+											If ActiveChallenge = Challenge_One_Slot
+												Local Brief.Items = CreateItem("Testing Brief", it_paper, EntityX(me\Collider), EntityY(me\Collider), EntityZ(me\Collider))
+												PickItem(Brief)
+												If Brief\Picked
+													SelectedItem = Brief
+												Else
+													DropItem(Brief, False, False)
+												EndIf
+											Else
+												SelectedItem = CreateItem("Testing Brief", it_paper, 0.0, 0.0, 0.0)
+												PickItem(SelectedItem)
+											EndIf
+										EndIf
 										
 										FreeSound_Strict(e\room\NPC[3]\Sound) : e\room\NPC[3]\Sound = 0
 										SetNPCFrame(e\room\NPC[3], 608.0)
@@ -1222,7 +1236,7 @@ Function UpdateEvent_Cont1_173_Intro%(e.Events)
 							e\room\NPC[3]\Angle = EntityYaw(e\room\NPC[3]\Collider)
 							e\room\NPC[3]\State = 9.0
 							
-							OpenCloseDoor(e\room\RoomDoors[2])
+							OpenCloseDoor(e\room\RoomDoors[2], True, False, True)
 							
 							CreateHintMsg(GetLocalString("msg", "enterchmbr"))
 							
@@ -1236,7 +1250,7 @@ Function UpdateEvent_Cont1_173_Intro%(e.Events)
 					If e\room\RoomDoors[2]\Open And e\room\NPC[3]\State <> 11.0
 						If IsEqual(EntityX(me\Collider, True), EntityX(e\room\OBJ, True), 2.0)
 							For i = 1 To 2
-								OpenCloseDoor(e\room\RoomDoors[i])
+								OpenCloseDoor(e\room\RoomDoors[i], True, False, True)
 							Next
 							
 							ShowEntity(n_I\Curr173\OBJ)
@@ -1389,13 +1403,13 @@ Function UpdateEvent_Cont1_173_Intro%(e.Events)
 									LoadEventSound(e, "SFX\Room\Intro\Scientist\Franklin\Refuse2.ogg")
 									e\SoundCHN = PlaySound_Strict(e\Sound, True)
 									
-									OpenCloseDoor(e\room\RoomDoors[1])
+									OpenCloseDoor(e\room\RoomDoors[1], True, False, True)
 								ElseIf e\EventState3 > 1000.0
 									e\room\NPC[0]\State = 1.0 : e\room\NPC[0]\State2 = 10.0 : e\room\NPC[0]\State3 = 1.0
 								EndIf
 								If e\EventState3 > 850.0 Then PositionEntity(me\Collider, Min(EntityX(me\Collider), e\room\x + 640.0 * RoomScale), EntityY(me\Collider), EntityZ(me\Collider))
 							ElseIf Temp = True
-								OpenCloseDoor(e\room\RoomDoors[1])
+								OpenCloseDoor(e\room\RoomDoors[1], True, False, True)
 								e\EventState3 = 10000.0
 							EndIf
 						EndIf
@@ -1413,7 +1427,7 @@ Function UpdateEvent_Cont1_173_Intro%(e.Events)
 							LoadEventSound(e, "SFX\Room\Intro\Scientist\Franklin\Approach173.ogg")
 							e\SoundCHN = PlaySound_Strict(e\Sound, True)
 						ElseIf e\EventState3 >= 10440.0 And e\EventState3 - fps\Factor[0] < 10440.0
-							OpenCloseDoor(e\room\RoomDoors[1])
+							OpenCloseDoor(e\room\RoomDoors[1], True, False, True)
 							PlaySoundEx(snd_I\DoorOpen079, Camera, e\room\RoomDoors[1]\FrameOBJ, 7.0)
 						ElseIf e\EventState3 >= 10740.0 And e\EventState3 - fps\Factor[0] < 10740.0
 							LoadEventSound(e, "SFX\Room\Intro\Scientist\Franklin\Problem.ogg")
@@ -1486,7 +1500,7 @@ Function UpdateEvent_Cont1_173_Intro%(e.Events)
 							ElseIf e\EventState3 < 14065.0
 								me\BlinkTimer = -10.0
 								
-								OpenCloseDoor(e\room\RoomDoors[6])
+								OpenCloseDoor(e\room\RoomDoors[6], True, False, True)
 								
 								PlaySoundEx(snd_I\NeckSnapSFX[Rand(0, 2)], Camera, n_I\Curr173\Collider)
 								PlaySound_Strict(snd_I\IntroSFX[4])
@@ -1818,7 +1832,7 @@ Function UpdateEvent_Cont1_205%(e.Events)
 			
 			If e\EventState > 7.0 And RemoteDoorOn
 				RotateEntity(e\room\RoomLevers[0]\OBJ, CurveAngle(80.0 - (e\room\RoomDoors[0]\Open * 160.0), EntityPitch(e\room\RoomLevers[0]\OBJ), 10.0), EntityYaw(e\room\RoomLevers[0]\OBJ), 0.0)
-				If Rand(150 + (250 * e\room\RoomDoors[0]\Open)) = 1
+				If Rand(150 + (250 * e\room\RoomDoors[0]\Open)) = 1 And ((Not e\room\RoomDoors[0]\Open) Or CanCloseDoor(e\room\RoomDoors[0]))
 					If e\room\RoomDoors[0]\Open
 						PlaySoundEx(snd_I\DoorClose079, Camera, e\room\RoomDoors[0]\FrameOBJ, 7.0)
 					Else
@@ -1830,7 +1844,7 @@ Function UpdateEvent_Cont1_205%(e.Events)
 				If Temp
 					If (Not e\room\RoomDoors[0]\Open) Then OpenCloseDoor(e\room\RoomDoors[0])
 				Else
-					If e\room\RoomDoors[0]\Open Then OpenCloseDoor(e\room\RoomDoors[0])
+					If e\room\RoomDoors[0]\Open Then OpenCloseDoor(e\room\RoomDoors[0], True, False, True)
 				EndIf
 			EndIf
 			If e\EventState < 65.0
@@ -2227,7 +2241,7 @@ Function UpdateEvent_Cont1_914%(e.Events)
 				Local OutputPosZ# = EntityZ(e\room\Objects[3], True)
 				
 				For it.Items = Each Items
-					If it\Collider <> 0 And (Not it\Picked)
+					If it\Collider <> 0 And (Not it\Picked) And (Not it\FilteredByChallenge)
 						TFormPoint(EntityX(it\Collider), EntityY(it\Collider), EntityZ(it\Collider), 0, e\room\OBJ)
 						If IsEqual(TFormedX(), LimitX, BoxBoundX) And IsEqual(TFormedY(), LimitY, BoxBoundY) And IsEqual(TFormedZ(), LimitZ, BoxBoundZ) Then Use914(it, Setting, OutputPosX, OutputPosY, OutputPosZ)
 					EndIf
@@ -2459,7 +2473,7 @@ Function UpdateEvent_Room2_Elevator%(e.Events)
 					EndIf
 					
 					If EntityDistanceSquared(e\room\NPC[0]\Collider, e\room\Objects[0]) < 4.0
-						OpenCloseDoor(e\room\RoomDoors[0])
+						OpenCloseDoor(e\room\RoomDoors[0], True, False, True)
 						e\room\RoomDoors[0]\IsElevatorDoor = 0
 						EntityTexture(e\room\RoomDoors[0]\ElevatorPanel[1], d_I\ElevatorPanelTextureID[ELEVATOR_PANEL_DOWN])
 						UpdateEntityMaterial(e\room\RoomDoors[0]\ElevatorPanel[1])
@@ -2721,7 +2735,7 @@ Function UpdateEvent_Room2_SL%(e.Events)
 					If e\EventState2 > 2.0
 						If (Not IsEqual(EntityY(e\room\RoomDoors[0]\FrameOBJ), EntityY(n_I\Curr049\Collider), 1.0))
 							If IsEqual(EntityY(e\room\RoomDoors[0]\FrameOBJ), EntityY(me\Collider, True), 1.0)
-								If e\room\RoomDoors[0]\Open
+								If e\room\RoomDoors[0]\Open And CanCloseDoor(e\room\RoomDoors[0])
 									If (Not (chs\NoTarget Lor I_268\InvisibilityOn))
 										If e\SoundCHN <> 0 Then StopStream_Strict(e\SoundCHN) : e\SoundCHN = 0 : e\SoundCHN_IsStream = False
 										e\SoundCHN = StreamSound_Strict("SFX\SCP\079\Stairs.ogg", opt\VoiceVolume * opt\MasterVolume)
@@ -3569,7 +3583,7 @@ Function UpdateEvent_Cont2_1123%(e.Events)
 				;[Block]
 				e\EventState2 += fps\Factor[0]
 				
-				If ClosestItem = skull_event_leaflet And mo\MouseHit1
+				If skull_event_leaflet <> Null And ClosestItem = skull_event_leaflet And mo\MouseHit1
 					PickItem(skull_event_leaflet)
 					SelectedItem = skull_event_leaflet
 				EndIf
@@ -5774,7 +5788,17 @@ Function UpdateEvent_Room2_Nuke%(e.Events)
 			LeversLocked = ChannelPlaying(e\SoundCHN)
 			
 			AlphaState = UpdateLever(e\room\RoomLevers[0]\OBJ, LeversLocked)
-			OmegaState = UpdateLever(e\room\RoomLevers[1]\OBJ, LeversLocked)
+			If ActiveChallenge = Challenge_30_Minutes
+				OmegaState = PrevOmegaState
+				Local OmegaLever% = e\room\RoomLevers[1]\OBJ
+				If EntityDistanceSquared(me\Collider, OmegaLever) < 25.0 And Rand(50) = 1
+					SetTemplateVelocity(ParticleEffect[19], 0.007, 0.008, -0.001, 0.0012, -0.008, 0.007)
+					SetEmitter(e\room, EntityX(OmegaLever, True), EntityY(OmegaLever, True), EntityZ(OmegaLever, True), 19)
+					PlaySoundEx(snd_I\SparkShortSFX, Camera, OmegaLever, 3.0, 0.4)
+				EndIf
+			Else
+				OmegaState = UpdateLever(e\room\RoomLevers[1]\OBJ, LeversLocked)
+			EndIf
 			e\EventState = AlphaState
 			e\EventState2 = OmegaState
 			
@@ -5898,7 +5922,7 @@ Function UpdateEvent_Room2_Servers_HCZ%(e.Events)
 		EndIf
 		If (e\room\Dist > 0.0 And e\room\Dist < 5.0) And InFacility = NullFloor
 			For i = 0 To 1
-				OpenCloseDoor(e\room\RoomDoors[i], False) ; ~ Do not play too many OpenCloseDoorSFX sounds
+				OpenCloseDoor(e\room\RoomDoors[i], False, False, True) ; ~ Do not play too many OpenCloseDoorSFX sounds
 				e\room\RoomDoors[i]\Locked = 1
 			Next
 			PlaySoundEx(snd_I\DoorClose079, Camera, e\room\OBJ) ; ~ Play the sound once!
@@ -6038,7 +6062,7 @@ Function UpdateEvent_Room2_Servers_HCZ%(e.Events)
 			
 			If e\EventState >= 70.0 * 35.0 And e\EventState - fps\Factor[0] < 70.0 * 35.0 ; ~ Open them again to let the player in
 				For i = 0 To 1
-					OpenCloseDoor(e\room\RoomDoors[i])
+					OpenCloseDoor(e\room\RoomDoors[i], True, False, True)
 					PlaySoundEx(snd_I\DoorOpen079, Camera, e\room\RoomDoors[i]\FrameOBJ, 3.5)
 				Next
 				If e\Sound <> 0 Then FreeSound_Strict(e\Sound) : e\Sound = 0
@@ -6114,7 +6138,7 @@ Function UpdateEvent_Room2_Servers_HCZ%(e.Events)
 			
 			For i = 0 To 1
 				If e\room\RoomDoors[i]\Open
-					OpenCloseDoor(e\room\RoomDoors[i])
+					OpenCloseDoor(e\room\RoomDoors[i], True, False, True)
 					e\room\RoomDoors[i]\Locked = 1
 				EndIf
 			Next
@@ -6187,7 +6211,7 @@ Function UpdateEvent_Room2_Test_HCZ%(e.Events)
 					emit.Emitter = SetEmitter(e\room, EntityX(e\room\Objects[i], True), EntityY(e\room\Objects[i], True), EntityZ(e\room\Objects[i], True), 4)
 					emit\State = 1
 				Next
-				If e\room\RoomDoors[1]\Open
+				If e\room\RoomDoors[1]\Open And CanCloseDoor(e\room\RoomDoors[1])
 					PlaySoundEx(snd_I\DoorClose079, Camera, e\room\RoomDoors[1]\FrameOBJ, 7.0)
 					OpenCloseDoor(e\room\RoomDoors[1])
 				EndIf
@@ -6589,7 +6613,7 @@ Function UpdateEvent_Cont2_409%(e.Events)
 							If EntityDistanceSquared(me\Collider, e\room\Objects[4]) < 0.64 And (Not chs\NoTarget)
 								For i = 0 To 1
 									e\room\RoomDoors[i]\FastOpen = True
-									OpenCloseDoor(e\room\RoomDoors[i], False) ; ~ Do not play too many OpenCloseDoorSFX sounds
+									OpenCloseDoor(e\room\RoomDoors[i], False, False, True) ; ~ Do not play too many OpenCloseDoorSFX sounds
 								Next
 								PlaySound_Strict(snd_I\OpenDoorFastSFX) ; ~ Play the sound once!
 								PlaySound_Strict(snd_I\AlarmSFX[2])
@@ -6671,7 +6695,7 @@ Function UpdateEvent_Cont2_409%(e.Events)
 									If e\EventState3 > 70.0 * 18.0
 										For i = 0 To 1
 											e\room\RoomDoors[i]\FastOpen = False
-											OpenCloseDoor(e\room\RoomDoors[i], False) ; ~ Do not play too many OpenCloseDoorSFX sounds
+											OpenCloseDoor(e\room\RoomDoors[i], False, False, True) ; ~ Do not play too many OpenCloseDoorSFX sounds
 										Next
 										If e\room\RoomEmitters[0] <> Null Then FreeEmitter(e\room\RoomEmitters[0])
 										PlaySound_Strict(OpenDoorSFX(DEFAULT_DOOR, Rand(0, 2))) ; ~ Play the sound once!
@@ -6681,7 +6705,7 @@ Function UpdateEvent_Cont2_409%(e.Events)
 								Else
 									For i = 0 To 1
 										e\room\RoomDoors[i]\FastOpen = False
-										OpenCloseDoor(e\room\RoomDoors[i], False) ; ~ Do not play too many OpenCloseDoorSFX sounds
+										OpenCloseDoor(e\room\RoomDoors[i], False, False, True) ; ~ Do not play too many OpenCloseDoorSFX sounds
 									Next
 									PlaySound_Strict(OpenDoorSFX(DEFAULT_DOOR, Rand(0, 2))) ; ~ Play the sound once!
 									e\EventState3 = 0.0
@@ -6880,7 +6904,7 @@ Function UpdateEvent_Cont3_009%(e.Events)
 				
 				For i = 0 To 2
 					If e\room\RoomDoors[i]\Open
-						OpenCloseDoor(e\room\RoomDoors[i], False) ; ~ Do not play too many OpenCloseDoorSFX sounds
+						OpenCloseDoor(e\room\RoomDoors[i], False, False, True) ; ~ Do not play too many OpenCloseDoorSFX sounds
 						OneIsOpened = True
 					EndIf
 					e\room\RoomDoors[i]\Locked = 1
@@ -7080,9 +7104,10 @@ Function UpdateEvent_Room1_EZ_Guard%(e.Events)
 			EndIf
 		Else
 			e\EventState += fps\Factor[0]
-			If e\EventState > 70.0 * 3.6 And e\room\RoomDoors[0]\Open Then OpenCloseDoor(e\room\RoomDoors[0])
-			If e\room\RoomDoors[0]\OpenState = 0.0
-				FreeEntity(e\room\RoomDoors[0]\OBJ2) : e\room\RoomDoors[0]\OBJ2 = 0
+			Local NeedsDoorClose% = CanCloseDoor(e\room\RoomDoors[0])
+			If e\EventState > 70.0 * 3.6 And e\room\RoomDoors[0]\Open And NeedsDoorClose Then OpenCloseDoor(e\room\RoomDoors[0])
+			If e\room\RoomDoors[0]\OpenState = 0.0 Or ((Not NeedsDoorClose) And e\EventState > 70.0 * 3.6)
+				If NeedsDoorClose Then FreeEntity(e\room\RoomDoors[0]\OBJ2) : e\room\RoomDoors[0]\OBJ2 = 0
 				RemoveNPC(e\room\NPC[0]) : e\room\NPC[0] = Null
 				RemoveEvent(e)
 			EndIf
@@ -10195,7 +10220,7 @@ Function UpdateEvent_Door_Closing%(e.Events)
 			For d.Doors = Each Doors
 				If DistanceSquared(EntityX(d\FrameOBJ, True), x, EntityZ(d\FrameOBJ, True), z) < 4.0
 					If (Not EntityInView(d\FrameOBJ, Camera))
-						If d\Open
+						If d\Open And CanCloseDoor(d)
 							d\Open = False
 							d\OpenState = 0.0
 							me\BlurTimer = 100.0

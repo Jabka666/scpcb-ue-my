@@ -3294,7 +3294,7 @@ Function UpdateDoors%()
 							ResetEntity(d\OBJ)
 							If d\OBJ2 <> 0 Then ResetEntity(d\OBJ2)
 						EndIf
-						If d\TimerState > 0.0
+						If d\TimerState > 0.0 And CanCloseDoor(d)
 							d\TimerState = Max(0.0, d\TimerState - fps\Factor[0])
 							If d\PlayCautionSFX And (d\TimerState + fps\Factor[0] > 110.0 And d\TimerState <= 110.0) Then d\SoundCHN = PlaySoundEx(snd_I\CautionSFX, Camera, d\OBJ)
 							If d\TimerState = 0.0
@@ -3483,7 +3483,7 @@ Function UpdateDoors%()
 		EndIf
 	Next
 	If d_I\ClosestDoor <> Null
-		If d_I\ClosestDoor\Open And d_I\ClosestDoor\OpenState = 180.0 And d_I\ClosestDoor\AutoClose And d_I\ClosestDoor\Locked = 0 And RemoteDoorOn
+		If d_I\ClosestDoor\Open And d_I\ClosestDoor\OpenState = 180.0 And d_I\ClosestDoor\AutoClose And d_I\ClosestDoor\Locked = 0 And RemoteDoorOn And CanCloseDoor(d_I\ClosestDoor)
 			If I_714\Using = 0 And wi\GasMask <> 4 And wi\HazmatSuit <> 4 Then PlaySound_Strict(snd_I\HorrorSFX[7])
 			OpenCloseDoor(d_I\ClosestDoor) : d_I\ClosestDoor\AutoClose = False
 		EndIf
@@ -3536,6 +3536,10 @@ Function UseDoor%(PlaySFX% = True)
 		Return
 	EndIf
 	
+	If d_I\ClosestDoor\Open And (Not CanCloseDoor(d_I\ClosestDoor))
+		CreateMsg(GetLocalString("msg", "challenge.doors." + Rand(1, 5)))
+		Return
+	EndIf
 	If SelectedItem <> Null Then Temp = GetUsingItem(SelectedItem)
 	
 	If d_I\ClosestDoor\Cont2_049JokeDoor And (Not d_I\ClosestDoor\Cont2_049JokePlayed)
@@ -3890,8 +3894,27 @@ Function UseDoor%(PlaySFX% = True)
 	OpenCloseDoor(d_I\ClosestDoor, PlaySFX)
 End Function
 
-Function OpenCloseDoor%(d.Doors, PlaySFX% = True, PlayCautionSFX% = False)
+Function CanCloseDoor%(d.Doors)
+	If ActiveChallenge <> Challenge_Doors_Wont_Save_You Then Return(True)
+	If d\DoorType = ELEVATOR_DOOR Or d\IsElevatorDoor Or d\LinkedDoor <> Null Then Return(True)
+	If d\room = Null Then Return(False)
+	
+	Local r.Rooms = d\room
+	Select r\RoomTemplate\RoomID
+		Case r_room2_storage ; ~ SCP-970 copies door positions and states between its looping halls.
+			Return(True)
+		Case r_cont1_035
+			Return(d = r\RoomDoors[2])
+		Case r_room2_gw, r_room3_gw, r_room4_gw, r_room2c_gw_lcz
+			If d = r\RoomDoors[0] Or d = r\RoomDoors[1] Then Return(True)
+			If r\RoomTemplate\RoomID = r_room4_gw Then Return(d = r\RoomDoors[2] Or d = r\RoomDoors[3])
+	End Select
+	Return(False)
+End Function
+
+Function OpenCloseDoor%(d.Doors, PlaySFX% = True, PlayCautionSFX% = False, Scripted% = False)
 	If d\IsBreak Then Return
+	If d\Open And (Not Scripted) And (Not CanCloseDoor(d)) Then Return
 	
 	d\PlayCautionSFX = PlayCautionSFX
 	
@@ -6940,7 +6963,7 @@ Function CreateMap%()
 	
 	r.Rooms = CreateRoom(0, ROOM1, (MapGridSize - 1) * RoomSpacing, 0.0, (MapGridSize - 1) * RoomSpacing, r_dimension_106)
 	
-	If opt\IntroEnabled Then r.Rooms = CreateRoom(0, ROOM1, RoomSpacing, 250.0, (MapGridSize - 1) * RoomSpacing, r_cont1_173_intro)
+	If GameIntroEnabled Then r.Rooms = CreateRoom(0, ROOM1, RoomSpacing, 250.0, (MapGridSize - 1) * RoomSpacing, r_cont1_173_intro)
 	
 	r.Rooms = CreateRoom(0, ROOM1, RoomSpacing, 800.0, 0.0, r_dimension_1499)
 	

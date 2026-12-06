@@ -2566,7 +2566,7 @@ End Function
 Function LoadEvents%()
 	SeedRnd(GenerateSeedNumber(RandomSeed))
 	
-	If opt\IntroEnabled Then CreateEvent(e_cont1_173_intro, r_cont1_173_intro, 0)
+	If GameIntroEnabled Then CreateEvent(e_cont1_173_intro, r_cont1_173_intro, 0)
 	CreateEvent(e_cont1_173, r_cont1_173, 0)
 	
 	CreateEvent(e_dimension_106, r_dimension_106, 0)
@@ -3765,6 +3765,7 @@ End Function
 
 Function InitNewGame%()
 	CatchErrors("InitNewGame()")
+	ResetOmegaCountdown()
 	
 	Local de.Decals, d.Doors, it.Items, r.Rooms, sc.SecurityCams, e.Events, rt.RoomTemplates
 	Local i%
@@ -3875,21 +3876,42 @@ Function InitNewGame%()
 			EndIf
 		EndIf
 		
-		If r\RoomTemplate\RoomID = r_cont1_173 And (Not opt\IntroEnabled)
+		If r\RoomTemplate\RoomID = r_cont1_173 And (Not GameIntroEnabled)
 			TFormPoint(3584.0, 580.0, 3096.0, r\OBJ, 0)
 			PositionEntity(me\Collider, TFormedX(), TFormedY(), TFormedZ())
 			PlayerRoom = r
-			it.Items = CreateItem("Class D Orientation Leaflet", it_paper, 0.0, 0.0, 0.0)
-			PickItem(it, False)
-			
-			it.Items = CreateItem("Testing Brief", it_paper, 0.0, 0.0, 0.0)
-			PickItem(it, False)
-		ElseIf r\RoomTemplate\RoomID = r_cont1_173_intro And opt\IntroEnabled
+			If ActiveChallenge <> Challenge_One_Slot And ActiveChallenge <> Challenge_Keycards_Only
+				it.Items = CreateItem("Class D Orientation Leaflet", it_paper, 0.0, 0.0, 0.0)
+				PickItem(it, False)
+
+				it.Items = CreateItem("Testing Brief", it_paper, 0.0, 0.0, 0.0)
+				PickItem(it, False)
+			EndIf
+		ElseIf r\RoomTemplate\RoomID = r_cont1_173_intro And GameIntroEnabled
 			TFormPoint(-4096.0, 0.0, 0.0, r\OBJ, 0)
 			PositionEntity(me\Collider, TFormedX(), 0.0, TFormedZ())
 			PlayerRoom = r
 		EndIf
 	Next
+	
+	If ActiveChallenge = Challenge_Keycards_Only
+		RemoveFilteredChallengeItems()
+		Local HasSCP860% = False
+		For it.Items = Each Items
+			If it\ItemTemplate\ID = it_scp860
+				HasSCP860 = True
+				Exit
+			EndIf
+		Next
+		If Not HasSCP860
+			If GameIntroEnabled
+				TFormPoint(-3934.0, 170.0, 8.0, PlayerRoom\OBJ, 0)
+			Else
+				TFormPoint(3648.0, 580.0, 3096.0, PlayerRoom\OBJ, 0)
+			EndIf
+			CreateItem("SCP-860", it_scp860, TFormedX(), TFormedY(), TFormedZ())
+		EndIf
+	EndIf
 	
 	For rt.RoomTemplates = Each RoomTemplates
 		FreeEntity(rt\OBJ) : rt\OBJ = 0
@@ -3981,9 +4003,9 @@ Function InitNewGame%()
 	
 	DeleteTextureEntriesFromCache(DeleteMapTextures)
 	
-	RenderLoading(100, "", 0, 0.025, opt\IntroEnabled)
+	RenderLoading(100, "", 0, 0.025, GameIntroEnabled)
 	
-	If opt\IntroEnabled
+	If GameIntroEnabled
 		StopStream_Strict(MusicCHN) : MusicCHN = 0
 		PlayIntroMovie()
 	EndIf
@@ -4000,6 +4022,7 @@ End Function
 
 Function InitLoadGame%()
 	CatchErrors("InitLoadGame()")
+	GameIntroEnabled = opt\IntroEnabled
 	
 	Local d.Doors, sc.SecurityCams, rt.RoomTemplates, e.Events
 	Local i%, x#, y#, z#
@@ -4152,6 +4175,7 @@ End Function
 
 Function NullGame%(PlayButtonSFX% = True)
 	CatchErrors("NullGame()")
+	ResetOmegaCountdown()
 	
 	Local ach.AchievementMsg, c.ConsoleMsg, e.Events, itt.ItemTemplates, it.Items, de.Decals, d.Doors, lvr.Levers, sc.SecurityCams, elev.Elevators
 	Local du.Dummy1499_1, n.NPCs, s.Screens, w.WayPoints, pr.Props, l.Lights, rt.RoomTemplates, r.Rooms, snd.Sound, fr.Forest
@@ -4496,6 +4520,7 @@ Function NullGame%(PlayButtonSFX% = True)
 	SelectedInputBox = 0
 	ShouldDeleteGadgets = True
 	DeleteMenuGadgets()
+	SetActiveChallenge(0)
 	InitMainMenuAssets()
 	MenuOpen = False
 	Delete(igm) : igm = Null

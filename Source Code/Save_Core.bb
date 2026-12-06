@@ -1,4 +1,13 @@
 Const SavePath$ = "Saves\"
+Const ChallengeSavePrefix$ = "challenge:"
+
+Function SavedChallenge%(DifficultyLabel$)
+	Local i%
+	For i = 1 To Challenge_Count
+		If DifficultyLabel = ChallengeSavePrefix + i Then Return(i)
+	Next
+	Return(0)
+End Function
 
 Function SaveGame%(File$)
 	If me\Zombie Lor me\Terminated Then Return ; ~ Don't save if the player is not alive
@@ -19,6 +28,7 @@ Function SaveGame%(File$)
 	Local x%, y%, i%, Temp%
 	
 	GameSaved = True
+	RemoveFilteredChallengeItems()
 	
 	WriteString(f, CurrentTime())
 	WriteString(f, CurrentDate())
@@ -32,7 +42,11 @@ Function SaveGame%(File$)
 ;		WriteByte(f, 1)
 ;		WriteString(f, SelectedCustomMap\Name)
 ;	EndIf
-	WriteString(f, SelectedDifficulty\Name)
+	If ActiveChallenge <> 0
+		WriteString(f, ChallengeSavePrefix + ActiveChallenge)
+	Else
+		WriteString(f, SelectedDifficulty\Name)
+	EndIf
 	
 	WriteString(f, CurrSave\RealName)
 	
@@ -173,7 +187,7 @@ Function SaveGame%(File$)
 	WriteFloat(f, I_2022\HealTimer)
 	
 	For i = DIFFICULTY_SAFE To DIFFICULTY_ESOTERIC
-		If SelectedDifficulty = difficulties[i]
+		If SelectedDifficulty = difficulties[i] Or (ActiveChallenge <> 0 And i = DIFFICULTY_ESOTERIC)
 			WriteByte(f, i)
 			
 			If i = DIFFICULTY_ESOTERIC
@@ -597,6 +611,7 @@ Function SaveGame%(File$)
 		WriteFloat(f, s\State)
 	Next
 	
+	If ActiveChallenge = Challenge_30_Minutes Then WriteInt(f, OmegaCountdownTicks)
 	CloseFile(f)
 	
 	If SelectedDifficulty\SaveType = DIFFICULTY_SAVE_TYPE_SAVE_ON_SCREENS
@@ -629,7 +644,7 @@ Function LoadGame%(File$)
 	
 	ReadByte(f)
 	ReadString(f)
-	ReadString(f)
+	SetActiveChallenge(SavedChallenge(ReadString(f)))
 	
 	CurrSave\RealName = ReadString(f)
 	
@@ -776,7 +791,11 @@ Function LoadGame%(File$)
 	
 	Local DifficultyIndex% = ReadByte(f)
 	
-	SelectedDifficulty = difficulties[DifficultyIndex]
+	If ActiveChallenge <> 0
+		SelectedDifficulty = ChallengeRunDifficulty
+	Else
+		SelectedDifficulty = difficulties[DifficultyIndex]
+	EndIf
 	If DifficultyIndex = DIFFICULTY_ESOTERIC
 		SelectedDifficulty\AggressiveNPCs = ReadByte(f)
 		SelectedDifficulty\SaveType = ReadByte(f)
@@ -1375,7 +1394,7 @@ Function LoadGame%(File$)
 		
 		Local Alpha# = ReadFloat(f)
 		
-		it.Items = CreateItem(IttName, ID, x, y, z, Red, Green, Blue, Alpha)
+		it.Items = CreateItem(IttName, ID, x, y, z, Red, Green, Blue, Alpha, 0, True)
 		it\Name = Name
 		it\DisplayName = DisplayName
 		
@@ -1495,6 +1514,10 @@ Function LoadGame%(File$)
 		s\State = ReadFloat(f)
 	Next
 	
+	ResetOmegaCountdown()
+	If ActiveChallenge = Challenge_30_Minutes And (Not Eof(f))
+		OmegaCountdownTicks = Clamp(ReadInt(f), 1 - OmegaExplosionDelay, OmegaCountdownStart)
+	EndIf
 	CloseFile(f)
 	
 	If wi\NightVision > 0
@@ -1606,7 +1629,7 @@ Function LoadGameQuick%(File$)
 	
 	ReadByte(f)
 	ReadString(f)
-	ReadString(f)
+	SetActiveChallenge(SavedChallenge(ReadString(f)))
 	
 	CurrSave\RealName = ReadString(f)
 	
@@ -1771,7 +1794,11 @@ Function LoadGameQuick%(File$)
 	
 	Local DifficultyIndex% = ReadByte(f)
 	
-	SelectedDifficulty = difficulties[DifficultyIndex]
+	If ActiveChallenge <> 0
+		SelectedDifficulty = ChallengeRunDifficulty
+	Else
+		SelectedDifficulty = difficulties[DifficultyIndex]
+	EndIf
 	If DifficultyIndex = DIFFICULTY_ESOTERIC
 		SelectedDifficulty\AggressiveNPCs = ReadByte(f)
 		SelectedDifficulty\SaveType = ReadByte(f)
@@ -2463,7 +2490,7 @@ Function LoadGameQuick%(File$)
 		
 		Local Alpha# = ReadFloat(f)
 		
-		it.Items = CreateItem(IttName, ID, x, y, z, Red, Green, Blue, Alpha)
+		it.Items = CreateItem(IttName, ID, x, y, z, Red, Green, Blue, Alpha, 0, True)
 		it\Name = Name
 		it\DisplayName = DisplayName
 		
@@ -2578,6 +2605,10 @@ Function LoadGameQuick%(File$)
 		s\State = ReadFloat(f)
 	Next
 	
+	ResetOmegaCountdown()
+	If ActiveChallenge = Challenge_30_Minutes And (Not Eof(f))
+		OmegaCountdownTicks = Clamp(ReadInt(f), 1 - OmegaExplosionDelay, OmegaCountdownStart)
+	EndIf
 	CloseFile(f)
 	
 	; ~ Reset lamp pitch
@@ -2717,6 +2748,7 @@ Type Save
 	Field Version$
 	Field Seed$
 	Field Difficulty$
+	Field Challenge%
 End Type
 
 Global CurrSave.Save
@@ -2759,6 +2791,7 @@ Function LoadSavedGames%()
 					newsv\Seed = "mc_" + ReadString(f)
 				EndIf
 				newsv\Difficulty = ReadString(f)
+				newsv\Challenge = SavedChallenge(newsv\Difficulty)
 				
 				CloseFile(f)
 				SavedGamesAmount += 1
