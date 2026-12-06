@@ -141,9 +141,23 @@ Const PARTICLE_SNOW% = 16
 Const PARTICLE_EAR% = 17
 ;[End Block]
 
-Const MaxParticleEffects% = 51
+Const ParticleEffect_OmegaSparks% = 51
+Const MaxParticleEffects% = 52
 
 Global ParticleEffect%[MaxParticleEffects]
+
+Function CreateShortSparkTemplate%()
+	Local TemplateID% = CreateTemplate()
+	SetTemplateFX(TemplateID, 1)
+	SetTemplateBrightness(TemplateID, 2)
+	SetTemplateEmitterLifeTime(TemplateID, 1)
+	SetTemplateParticleLifeTime(TemplateID, 50, 60)
+	SetTemplateTexture(TemplateID, PARTICLE_SPARK)
+	SetTemplateOffset(TemplateID, 0.0, 0.0, -0.01, 0.01, 0.0, 0.0)
+	SetTemplateSize(TemplateID, 0.005, 0.005, 1.0, 1.5)
+	SetTemplateGravity(TemplateID, 0.0005)
+	Return(TemplateID)
+End Function
 
 Function LoadParticles%()
 	p_I.ParticleInstance = New ParticleInstance
@@ -440,16 +454,9 @@ Function LoadParticles%()
 	SetTemplateFloor(ParticleEffect[ID], -13.2, 0.08, 0)
 	
 	; ~ Short sparks effect
-	ID = 19
-	ParticleEffect[ID] = CreateTemplate()
-	SetTemplateFX(ParticleEffect[ID], 1)
-	SetTemplateBrightness(ParticleEffect[ID], 2)
-	SetTemplateEmitterLifeTime(ParticleEffect[ID], 1)
-	SetTemplateParticleLifeTime(ParticleEffect[ID], 50, 60)
-	SetTemplateTexture(ParticleEffect[ID], PARTICLE_SPARK)
-	SetTemplateOffset(ParticleEffect[ID], 0.0, 0.0, -0.01, 0.01, 0.0, 0.0)
-	SetTemplateSize(ParticleEffect[ID], 0.005, 0.005, 1.0, 1.5)
-	SetTemplateGravity(ParticleEffect[ID], 0.0005)
+	ParticleEffect[19] = CreateShortSparkTemplate()
+	ParticleEffect[ParticleEffect_OmegaSparks] = CreateShortSparkTemplate()
+	SetTemplateVelocity(ParticleEffect[ParticleEffect_OmegaSparks], 0.009, 0.010, 0.002, 0.004, -0.010, 0.009)
 	
 	; ~ Sparks from light emitter
 	ID = 20

@@ -5794,8 +5794,7 @@ Function UpdateEvent_Room2_Nuke%(e.Events)
 				OmegaState = PrevOmegaState
 				Local OmegaLever% = e\room\RoomLevers[1]\OBJ
 				If EntityDistanceSquared(me\Collider, OmegaLever) < 25.0 And Rand(50) = 1
-					SetTemplateVelocity(ParticleEffect[19], 0.007, 0.008, -0.001, 0.0012, -0.008, 0.007)
-					SetEmitter(e\room, EntityX(OmegaLever, True), EntityY(OmegaLever, True), EntityZ(OmegaLever, True), 19)
+					SetEmitter(e\room, EntityX(OmegaLever, True), EntityY(OmegaLever, True), EntityZ(OmegaLever, True), ParticleEffect_OmegaSparks)
 					PlaySoundEx(snd_I\SparkShortSFX, Camera, OmegaLever, 3.0, 0.4)
 				EndIf
 			Else
