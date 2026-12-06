@@ -4403,7 +4403,7 @@ Function UpdateEvent_Cont1_035%(e.Events)
 				EndIf
 				; ~ The door is open!
 				If DoorLever
-					If e\room\RoomDoors[2]\Open Then OpenCloseDoor(e\room\RoomDoors[2])
+					If e\room\RoomDoors[2]\Open Then OpenCloseDoor(e\room\RoomDoors[2], True, False, True)
 					e\room\RoomDoors[2]\Locked = 1
 					If (Not e\room\RoomDoors[1]\Open) Then OpenCloseDoor(e\room\RoomDoors[1])
 					If e\EventState3 = 0.0
@@ -4701,7 +4701,9 @@ Function UpdateEvent_Cont1_035%(e.Events)
 				EndIf
 				;[End Block]
 			Case 6.0
-				;[Block]			
+				;[Block]
+				If ActiveChallenge = Challenge_Doors_Wont_Save_You Then e\room\RoomDoors[2]\Locked = 0
+			
 				Local Temp% = False
 				
 				; ~ Player is inside the containment chamber

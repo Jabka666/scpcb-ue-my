@@ -3903,8 +3903,6 @@ Function CanCloseDoor%(d.Doors)
 	Select r\RoomTemplate\RoomID
 		Case r_room2_storage ; ~ SCP-970 copies door positions and states between its looping halls.
 			Return(True)
-		Case r_cont1_035
-			Return(d = r\RoomDoors[2])
 		Case r_room2_gw, r_room3_gw, r_room4_gw, r_room2c_gw_lcz
 			If d = r\RoomDoors[0] Or d = r\RoomDoors[1] Then Return(True)
 			If r\RoomTemplate\RoomID = r_room4_gw Then Return(d = r\RoomDoors[2] Or d = r\RoomDoors[3])
