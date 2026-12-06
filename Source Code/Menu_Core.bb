@@ -23,6 +23,7 @@ Global CompletedChallenges%[Challenge_Count + 1]
 Type MainMenuAssets
 	Field ChallengeIcon%[Challenge_Count + 1]
 	Field ChallengeNameFont%, ChallengeHeadingFont%
+	Field QuitConfirmFont%
 	Field BackGround%
 	Field SECURE_CONTAIN_PROTECT%
 	Field SECURE_CONTAIN_PROTECT_WIDTH%
@@ -72,6 +73,7 @@ Function InitMainMenuAssets%()
 	mma.MainMenuAssets = New MainMenuAssets
 	mma\ChallengeNameFont = LoadChallengeMenuFont(28 * MenuScale, 376 * MenuScale, (Challenge_Icon_Size - 12) * MenuScale)
 	mma\ChallengeHeadingFont = LoadChallengeMenuFont(34 * MenuScale, 376 * MenuScale, 54 * MenuScale, True)
+	mma\QuitConfirmFont = LoadFont_Strict(FontsPath + GetFileLocalString(FontsFile, "Default_Big", "File"), 46)
 	SetFontEx(fo\FontID[Font_Default])
 	
 	mma\BackGround = ResizeImageEx(LoadImage_Strict("GFX\Menu\back.png"), MenuScale, MenuScale)
@@ -111,6 +113,7 @@ Function DeInitMainMenuAssets%()
 	SetFontEx(fo\FontID[Font_Default])
 	FreeFont(mma\ChallengeNameFont)
 	FreeFont(mma\ChallengeHeadingFont)
+	FreeFont(mma\QuitConfirmFont)
 	FreeImage(mma\BackGround) : mma\BackGround = 0
 	FreeImage(mma\SECURE_CONTAIN_PROTECT) : mma\SECURE_CONTAIN_PROTECT = 0
 	FreeImage(mma\SCP173) : mma\SCP173 = 0
@@ -1809,6 +1812,10 @@ Function RenderMainMenu%()
 					;[End Block]
 			End Select
 		EndIf
+	ElseIf mm\QuitMenu > 0
+		Color(255, 255, 255)
+		SetFontEx(mma\QuitConfirmFont)
+		TextEx(363 * MenuScale, 331 * MenuScale, GetLocalString("menu", "quit.confirm"), True, True)
 	EndIf
 	
 	RenderMenuButtons()
