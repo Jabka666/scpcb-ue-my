@@ -618,7 +618,6 @@ Function UpdateItems%()
 	Local i.Items
 	Local HideDist# = 225.0
 	Local TargetHUDOpacity# = 1.0
-	Local ClosestDist# = 1.44
 	
 	opttimer\ItemsTimer = opttimer\ItemsTimer - fps\Factor[0]
 	If opttimer\ItemsTimer <= 0.0
@@ -632,7 +631,7 @@ Function UpdateItems%()
 						EntityFreeze(i\Collider, True)
 						i\RaycastTimer = 35.0
 						ShowEntity(i\Collider)
-						MoveEntity(i\Collider, 0.0, 0.05, 0.0)
+						MoveEntity(i\Collider, 0.0, 0.015, 0.0)
 					EndIf
 					i\Nearby = True
 				Else
@@ -653,43 +652,24 @@ Function UpdateItems%()
 	
 	ClosestItem = Null
 	For i.Items = Each Items
+		i\Dropped = 0
 		If i\Nearby And (Not i\Picked)
-			i\Dropped = 0
-			
-			Local IsFreezed% = EntityIsFreezed(i\Collider)
-			
-			If (Not IsFreezed)
-				Local PosY# = EntityY(i\Collider, True)
-				
-				i\InFacility = IsInFacility(PosY)
-				If PosY < -60.0
-					RemoveItem(i)
-					Continue
-				EndIf
-			EndIf
-			
 			If i\Dist < 1.44
 				If EntityInView(i\OBJ, Camera)
 					If opt\DirectSight
 						TargetHUDOpacity = 0.0
 						EntityPickMode(i\Collider, True)
-						If EntityPick(Camera, 1.0) = i\Collider
-							ClosestItem = i
-							ClosestDist = i\Dist
-						EndIf
+						If EntityPick(Camera, 1.0) = i\Collider Then ClosestItem = i
 						EntityPickMode(i\Collider, False)
 					Else
-						If EntityVisible(GetDummyPivot(EntityX(i\Collider, True), EntityY(i\Collider, True) + 0.05, EntityZ(i\Collider, True), True), Camera)
-							ClosestItem = i
-							ClosestDist = i\Dist
-						EndIf
+						If EntityVisible(GetDummyPivot(EntityX(i\Collider, True), EntityY(i\Collider, True) + 0.05, EntityZ(i\Collider, True), True), Camera) Then ClosestItem = i
 					EndIf
 				EndIf
 			EndIf
 			
 			If i\RaycastTimer > 0.0
 				i\RaycastTimer = i\RaycastTimer - fps\Factor[0]
-				If i\RaycastTimer <= 0.0 And IsFreezed
+				If i\RaycastTimer <= 0.0 And EntityIsFreezed(i\Collider)
 					If LinePick(EntityX(i\Collider, True), EntityY(i\Collider, True), EntityZ(i\Collider, True), 0.0, -10.0, 0.0)
 						; ~ Allow item to fall
 						EntityActivate(i\Collider, True)
@@ -765,17 +745,6 @@ Function UpdateItems%()
 	me\CurrHUDOpacity = CurveGUI(TargetHUDOpacity, me\CurrHUDOpacity, 4.0)
 	
 	CatchErrors("Uncaught: UpdateItems()")
-End Function
-
-Function RaycastItems%()
-	Local it.Items
-	
-	For it.Items = Each Items
-		If (Not it\Picked)
-			PositionEntity(it\Collider, EntityX(it\Collider), EntityY(it\Collider) + 0.011, EntityZ(it\Collider)) ; ~ Move up a little bit
-			HideEntity(it\Collider)
-		EndIf
-	Next
 End Function
 
 Function UpdateNearbyItems%(it.Items)

@@ -1635,10 +1635,10 @@ Function FillRoom%(r.Rooms)
 				sc\Turn = 30.0
 			Next
 			
-			it.Items = CreateItem("Document SCP-914", it_paper, r\x - 670.0 * RoomScale, r\y + 140.0 * RoomScale, r\z - 742.0 * RoomScale)
+			it.Items = CreateItem("Document SCP-914", it_paper, r\x - 670.0 * RoomScale, r\y + 150.0 * RoomScale, r\z - 742.0 * RoomScale)
 			EntityParent(it\Collider, r\OBJ)
 			
-			it.Items = CreateItem("Note from Nobody #2", it_paper, r\x - 889.0 * RoomScale, r\y + 140.0 * RoomScale, r\z + 412.0 * RoomScale)
+			it.Items = CreateItem("Note from Nobody #2", it_paper, r\x - 889.0 * RoomScale, r\y + 150.0 * RoomScale, r\z + 412.0 * RoomScale)
 			EntityParent(it\Collider, r\OBJ)
 			
 			it.Items = CreateItem("SCP-1499", it_scp1499, r\x + 616.0 * RoomScale, r\y + 186.0 * RoomScale, r\z - 234.0 * RoomScale)
@@ -2022,7 +2022,7 @@ Function FillRoom%(r.Rooms)
 					;[End Block]
 			End Select
 			
-			it.Items = CreateItem("Pocket Devices Document", it_paper, r\x - 412.0 * RoomScale, r\y + 140.0 * RoomScale, r\z - 740.0 * RoomScale)
+			it.Items = CreateItem("Pocket Devices Document", it_paper, r\x - 412.0 * RoomScale, r\y + 150.0 * RoomScale, r\z - 740.0 * RoomScale)
 			EntityParent(it\Collider, r\OBJ)
 			
 			it.Items = CreateItem("Note from G.M. #2", it_paper, r\x + 470.0 * RoomScale, r\y - 5496.0 * RoomScale, r\z + 2100.0 * RoomScale)
@@ -4193,7 +4193,7 @@ Function FillRoom%(r.Rooms)
 			de.Decals = CreateDecal(DECAL_WATER, r\x - 711.0 * RoomScale, r\y + 0.005, r\z + 140.0 * RoomScale, 90.0, Rnd(360.0), 0.0, Rnd(0.8, 1.0), 1.0)
 			EntityParent(de\OBJ, r\OBJ)
 			
-			it.Items = CreateItem("Bloody Level 0 Key Card", it_key0, r\x - 1300.0 * RoomScale, r\y + 140.0 * RoomScale, r\z + 25.0 * RoomScale)
+			it.Items = CreateItem("Bloody Level 0 Key Card", it_key0, r\x - 1300.0 * RoomScale, r\y + 150.0 * RoomScale, r\z + 25.0 * RoomScale)
 			EntityParent(it\Collider, r\OBJ)
 			
 			it.Items = CreateItem("Jim Gonzales' Badge", it_badge, r\x - 1102.0 * RoomScale, r\y + 32.0 * RoomScale, r\z + 189.0 * RoomScale)
@@ -4794,7 +4794,7 @@ Function FillRoom%(r.Rooms)
 			EndIf
 			
 			If Rand(2) = 1
-				it.Items = CreateItem("ReVision Eyedrops", it_eyedrops, r\x + 307.0 * RoomScale, r\y + 140.0 * RoomScale, r\z + 811.0 * RoomScale)
+				it.Items = CreateItem("ReVision Eyedrops", it_eyedrops, r\x + 307.0 * RoomScale, r\y + 150.0 * RoomScale, r\z + 811.0 * RoomScale)
 				EntityParent(it\Collider, r\OBJ)
 			EndIf
 			

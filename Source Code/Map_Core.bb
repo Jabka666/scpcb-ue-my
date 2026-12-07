@@ -5527,14 +5527,16 @@ Function ResetRender%()
 	UpdateLights()
 	UpdateDoors()
 	UpdateDecals()
-	UpdateRooms()
 	For it.Items = Each Items
 		it\DropSpeed = 0.0
+		it\RaycastTimer = 15.0
 	Next
+	UpdateItems()
 	For n.NPCs = Each NPCs
 		n\AnimTimer = 0.0
 		n\DropSpeed = 0.0
 	Next
+	UpdateRooms()
 	me\DropSpeed = 0.0
 	ShouldEntitiesFall = False
 End Function
