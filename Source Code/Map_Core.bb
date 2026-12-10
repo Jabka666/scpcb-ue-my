@@ -156,7 +156,6 @@ End Function
 
 Function UpdateProps%()
 	Local pl.PropLamps, pw.PropWatches, pc.PropCooler, tr.PropTapeRecorder
-	Local ShakeValue# = Sin(MilliSec) * Min(5.0 * me\BigCameraShake, 15.0)
 	
 	If BreachTime > 0
 		Local Seconds% = BreachTime Mod 60
@@ -182,6 +181,8 @@ Function UpdateProps%()
 	EndIf
 	
 	If me\BigCameraShake > 0.0
+		Local ShakeValue# = Sin(MilliSec) * Min(5.0 * me\BigCameraShake, 15.0)
+		
 		For pl.PropLamps = Each PropLamps
 			If pl\room = PlayerRoom Lor pl\room\Dist < 10.0 Then RotateEntity(pl\OBJ, ShakeValue, EntityYaw(pl\OBJ, True), EntityRoll(pl\OBJ, True), True)
 		Next
@@ -4534,26 +4535,28 @@ Function UpdateDecals%()
 				Continue
 			EndIf
 			
-			Local Dist# = DistanceSquared(EntityX(me\Collider), EntityX(de\OBJ, True), EntityZ(me\Collider), EntityZ(de\OBJ, True))
-			Local ActualSize# = (de\Size * 0.8) * (de\Size * 0.8)
-			
-			If (Dist < ActualSize) And de\IsDecalOnFloor And IsEqual(EntityY(me\Collider) - 0.3, DecalPosY, 0.05)
-				Select de\ID
-					Case DECAL_CORROSIVE_1
-						;[Block]
-						If de\FX <> 1
-							DecalStep = 1
-							me\CurrSpeed = CurveValue(0.0, me\CurrSpeed, Max(100.0 - (Sqr(ActualSize - Dist)) * 15.0, 1.0))
-							me\CrouchState = Max(me\CrouchState, (ActualSize - Dist) / 2.0)
-						Else
-							DustParticleChance = 1
-						EndIf
-						;[End Block]
-					Case DECAL_BLOOD_1, DECAL_BLOOD_2, DECAL_BLOOD_3, DECAL_BLOOD_4, DECAL_BLOOD_5, DECAL_BLOOD_6, DECAL_BLOOD_DRAG_STRAIGHT, DECAL_BLOOD_DRAG_TURN, DECAL_BLOOD_DROP_1, DECAL_BLOOD_DROP_2, DECAL_427, DECAL_WATER, DECAL_999
-						;[Block]
-						DecalStep = 2
-						;[End Block]
-				End Select
+			If de\IsDecalOnFloor
+				Local Dist# = DistanceSquared(EntityX(me\Collider), EntityX(de\OBJ, True), EntityZ(me\Collider), EntityZ(de\OBJ, True))
+				Local ActualSize# = (de\Size * 0.8) * (de\Size * 0.8)
+				
+				If (Dist < ActualSize) And IsEqual(EntityY(me\Collider) - 0.3, DecalPosY, 0.05)
+					Select de\ID
+						Case DECAL_CORROSIVE_1
+							;[Block]
+							If de\FX <> 1
+								DecalStep = 1
+								me\CurrSpeed = CurveValue(0.0, me\CurrSpeed, Max(100.0 - (Sqr(ActualSize - Dist)) * 15.0, 1.0))
+								me\CrouchState = Max(me\CrouchState, (ActualSize - Dist) / 2.0)
+							Else
+								DustParticleChance = 1
+							EndIf
+							;[End Block]
+						Case DECAL_BLOOD_1, DECAL_BLOOD_2, DECAL_BLOOD_3, DECAL_BLOOD_4, DECAL_BLOOD_5, DECAL_BLOOD_6, DECAL_BLOOD_DRAG_STRAIGHT, DECAL_BLOOD_DRAG_TURN, DECAL_BLOOD_DROP_1, DECAL_BLOOD_DROP_2, DECAL_427, DECAL_WATER, DECAL_999
+							;[Block]
+							DecalStep = 2
+							;[End Block]
+					End Select
+				EndIf
 			EndIf
 		EndIf
 	Next

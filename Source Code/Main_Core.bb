@@ -212,24 +212,49 @@ Function RaiseException%(Exception$)
 	SetErrorMsg(13, "Caught exception: " + Exception)
 End Function
 
-Global ErrorMsgTimer%
+Type OptimizationTimer
+	Field RoomsTimer#
+	Field LightsTimer#
+	Field ItemsTimer#
+	Field DoorsTimer#
+	Field ScreensTimer#
+	Field DecalsTimer#
+	Field CoolerTimer#
+	Field ErrorMsgTimer#
+End Type
+
+Global opttimer.OptimizationTimer = New OptimizationTimer
 
 ; ~ MAIN PROGRAM
 ;[Block]
 Repeat
-	If MilliSecs() - ErrorMsgTimer >= 1000 ; ~ Update memory status every sec instead of every tick
-		
+	Cls()
+	
+	MilliSec = MilliSecs()
+	
+	If MilliSec - opttimer\ErrorMsgTimer >= 500 ; ~ Update memory, room and event debug info every 0.5 sec
 		Local VidMem% = TotalVidMem()
 		
 		SetErrorMsg(6, "GPU: " + GPUName + " (" + Int(Max(VidMem - AvailVidMem(), 0)) + "MB/" + VidMem + " MB)")
 		SetErrorMsg(8, "Global memory status: (" + (opt\TotalPhysMemory - (AvailPhys() / 1024)) + "MB/" + opt\TotalPhysMemory + " MB)")
 		
-		ErrorMsgTimer = MilliSecs()
+		If (Not MainMenuOpen) And PlayerRoom <> Null
+			Local e.Events
+			Local CurrEventName$ = "None"
+			
+			SetErrorMsg(10, "Room ID: " + PlayerRoom\RoomTemplate\RoomID)
+			For e.Events = Each Events
+				If e\room = PlayerRoom
+					CurrEventName = e\EventID + "; State: " + e\EventState + ", " + e\EventState2 + ", " + e\EventState3 + ", " + e\EventState4 + ", " + e\EventStr
+					Exit
+				EndIf
+			Next
+			SetErrorMsg(11, "Event ID: " + CurrEventName)
+		EndIf
+		
+		opttimer\ErrorMsgTimer = MilliSec
 	EndIf
 	
-	Cls()
-	
-	MilliSec = MilliSecs()
 	fps\CurrTime = MilliSec
 	
 	fps\ElapsedMilliSecs = fps\CurrTime - fps\PrevTime
@@ -268,18 +293,6 @@ Repeat
 	Flip(opt\VSync)
 Forever
 ;[End Block]
-
-Type OptimizationTimer
-	Field RoomsTimer#
-	Field LightsTimer#
-	Field ItemsTimer#
-	Field DoorsTimer#
-	Field ScreensTimer#
-	Field DecalsTimer#
-	Field CoolerTimer#
-End Type
-
-Global opttimer.OptimizationTimer
 
 Global GamePaused% = False
 
@@ -327,14 +340,6 @@ Function UpdateGame%()
 	Local e.Events
 	Local i%
 	
-	SetErrorMsg(10, "Room ID: " + PlayerRoom\RoomTemplate\RoomID)
-	For e.Events = Each Events
-		If e\room = PlayerRoom
-			SetErrorMsg(11, "Event ID: " + e\EventID + "; State: " + e\EventState + ", " + e\EventState2 + ", " + e\EventState3 + ", " + e\EventState4)
-			Exit
-		EndIf
-	Next
-	
 	CatchErrors("UpdateGame()")
 	
 	While fps\Accumulator > 0.0
@@ -356,7 +361,7 @@ Function UpdateGame%()
 		
 		UpdateStreamSounds()
 		
-		ShouldDisableHUD = (SelectedDifficulty\Name = difficulties[DIFFICULTY_APOLLYON]\Name Lor (Not opt\HUDEnabled))
+		ShouldDisableHUD = (SelectedDifficulty = difficulties[DIFFICULTY_APOLLYON] Lor (Not opt\HUDEnabled))
 		
 		If (Not (MenuOpen Lor ConsoleOpen Lor me\EndingTimer < 0.0))
 			If (Not IsReadingPauseActive())
@@ -4370,7 +4375,7 @@ Function UpdateGUI%()
 		If CanAcceptWorldInput()
 			If I_294\Using And SecondaryLightOn > 0.1 Then Update294()
 			If (Not (MenuOpen Lor InvOpen Lor ConsoleOpen Lor I_294\Using Lor OtherOpen <> Null Lor d_I\SelectedDoor <> Null Lor SelectedScreen <> Null Lor me\Terminated))
-				If SelectedDifficulty\Name <> difficulties[DIFFICULTY_APOLLYON]\Name And opt\HUDEnabled
+				If SelectedDifficulty <> difficulties[DIFFICULTY_APOLLYON] And opt\HUDEnabled
 					If d_I\ClosestButton <> 0 Then Update3DHandIcon(HandIcon_ClosestButton, d_I\ClosestButton)
 					If ClosestItem <> Null Then Update3DHandIcon(HandIcon_ClosestItem, ClosestItem\Collider)
 					
@@ -7689,7 +7694,7 @@ Function RenderGUI%()
 	EndIf
 	
 	If I_294\Using And SecondaryLightOn > 0.1 Then Render294()
-	If SelectedDifficulty\Name <> difficulties[DIFFICULTY_APOLLYON]\Name And opt\HUDEnabled And (Not IsReadingPauseActive())
+	If SelectedDifficulty <> difficulties[DIFFICULTY_APOLLYON] And opt\HUDEnabled And (Not IsReadingPauseActive())
 		If (Not (MenuOpen Lor InvOpen Lor ConsoleOpen Lor I_294\Using Lor OtherOpen <> Null Lor d_I\SelectedDoor <> Null Lor SelectedScreen <> Null Lor me\Terminated))
 			If d_I\ClosestButton <> 0 Then Render3DHandIcon(5, HandIcon_ClosestButton)
 			If ClosestItem <> Null Then Render3DHandIcon(6, HandIcon_ClosestItem)
@@ -7986,6 +7991,7 @@ Function RenderUseItem%(item.Items)
 	Local Width% = 300 * MenuScale, Height% = 20 * MenuScale
 	Local InvImgSizeHalf% = (64 * MenuScale) / 2
 	Local x%, y%, Temp%, StrTemp$, i%, j%
+	Local r.Rooms
 	
 	Color(255, 255, 255)
 	Select item\ItemTemplate\ID
@@ -8576,16 +8582,7 @@ Global EscapeSecondsTimer#
 Global BreachTime%, PrevBreachSeconds% = -1
 
 Function UpdateEscapeTimer%()
-	Local e.Events
-	
-	For e.Events = Each Events
-		If e\EventID = e_cont1_173_intro
-			If e\room = PlayerRoom
-				Return
-				Exit
-			EndIf
-		EndIf
-	Next
+	If PlayerRoom\RoomTemplate\RoomID = r_cont1_173_intro Then Return
 	
 	EscapeSecondsTimer -= fps\Factor[0]
 	If EscapeSecondsTimer <= 0.0

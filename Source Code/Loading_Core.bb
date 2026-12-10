@@ -3067,7 +3067,6 @@ Function LoadData%()
 	
 	EscapeSecondsTimer = 70.0
 	
-	opttimer.OptimizationTimer = New OptimizationTimer
 	chs.Cheats = New Cheats
 	me.Player = New Player
 ;	pm.PlayerModel = New PlayerModel
