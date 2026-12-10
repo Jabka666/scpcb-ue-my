@@ -600,79 +600,21 @@ End Function
 
 Function SetLightingQuality%()
 	Local p.Props, it.Items, n.NPCs
+	Local CastProps% = (opt\LightingQuality > 1)
+	Local CastItems% = (opt\LightingQuality > 2)
+	Local CastNPCs% = (opt\LightingQuality > 3)
 	
-	Select opt\LightingQuality
-		Case 0 ; ~ Very low (all shadows disabled)
-			;[Block]
-			For p.Props = Each Props
-				If p\OBJ <> 0 Then SetShadowsCasting(p\OBJ, False)
-			Next
-			For it.Items = Each Items
-				If it\OBJ <> 0 Then SetShadowsCasting(it\OBJ, False)
-			Next
-			For n.NPCs = Each NPCs
-				If n\OBJ <> 0 Then SetShadowsCasting(n\OBJ, False)
-				If n\OBJ2 <> 0 Then SetShadowsCasting(n\OBJ2, False)
-				If n\OBJ3 <> 0 Then SetShadowsCasting(n\OBJ3, False)
-			Next
-			;[End Block]
-		Case 1 ; ~ Low (static + dynamic)
-			;[Block]
-			For p.Props = Each Props
-				If p\OBJ <> 0 Then SetShadowsCasting(p\OBJ, False)
-			Next
-			For it.Items = Each Items
-				If it\OBJ <> 0 Then SetShadowsCasting(it\OBJ, False)
-			Next
-			For n.NPCs = Each NPCs
-				If n\OBJ <> 0 Then SetShadowsCasting(n\OBJ, False)
-				If n\OBJ2 <> 0 Then SetShadowsCasting(n\OBJ2, False)
-				If n\OBJ3 <> 0 Then SetShadowsCasting(n\OBJ3, False)
-			Next
-			;[End Block]
-		Case 2 ; ~ Medium (props + static + dynamic)
-			;[Block]
-			For p.Props = Each Props
-				If p\OBJ <> 0 Then SetShadowsCasting(p\OBJ, True)
-			Next
-			For it.Items = Each Items
-				If it\OBJ <> 0 Then SetShadowsCasting(it\OBJ, False)
-			Next
-			For n.NPCs = Each NPCs
-				If n\OBJ <> 0 Then SetShadowsCasting(n\OBJ, False)
-				If n\OBJ2 <> 0 Then SetShadowsCasting(n\OBJ2, False)
-				If n\OBJ3 <> 0 Then SetShadowsCasting(n\OBJ3, False)
-			Next
-			;[End Block]
-		Case 3 ; ~ High (props + items + static + dynamic)
-			;[Block]
-			For p.Props = Each Props
-				If p\OBJ <> 0 Then SetShadowsCasting(p\OBJ, True)
-			Next
-			For it.Items = Each Items
-				If it\OBJ <> 0 Then SetShadowsCasting(it\OBJ, True)
-			Next
-			For n.NPCs = Each NPCs
-				If n\OBJ <> 0 Then SetShadowsCasting(n\OBJ, False)
-				If n\OBJ2 <> 0 Then SetShadowsCasting(n\OBJ2, False)
-				If n\OBJ3 <> 0 Then SetShadowsCasting(n\OBJ3, False)
-			Next
-			;[End Block]
-		Default ; ~ 4 ~ Ultra (props + items + NPCs + static + dynamic)
-			;[Block]
-			For p.Props = Each Props
-				If p\OBJ <> 0 Then SetShadowsCasting(p\OBJ, True)
-			Next
-			For it.Items = Each Items
-				If it\OBJ <> 0 Then SetShadowsCasting(it\OBJ, True)
-			Next
-			For n.NPCs = Each NPCs
-				If n\OBJ <> 0 Then SetShadowsCasting(n\OBJ, True)
-				If n\OBJ2 <> 0 Then SetShadowsCasting(n\OBJ2, True)
-				If n\OBJ3 <> 0 Then SetShadowsCasting(n\OBJ3, True)
-			Next
-			;[End Block]
-	End Select
+	For p.Props = Each Props
+		If p\OBJ <> 0 Then SetShadowsCasting(p\OBJ, CastProps)
+	Next
+	For it.Items = Each Items
+		If it\OBJ <> 0 Then SetShadowsCasting(it\OBJ, CastItems)
+	Next
+	For n.NPCs = Each NPCs
+		If n\OBJ <> 0 Then SetShadowsCasting(n\OBJ, CastNPCs)
+		If n\OBJ2 <> 0 Then SetShadowsCasting(n\OBJ2, CastNPCs)
+		If n\OBJ3 <> 0 Then SetShadowsCasting(n\OBJ3, CastNPCs)
+	Next
 End Function
 
 Function ApplyGraphicOptions%()
