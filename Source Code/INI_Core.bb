@@ -363,7 +363,11 @@ Function LoadOptionsINI%()
 	opt\ShowFPS = IniGetInt(OptionFile, "Advanced", "Show FPS", False)
 	
 	opt\FrameLimit = IniGetInt(OptionFile, "Advanced", "Frame Limit", 0)
-	opt\CurrFrameLimit = (opt\FrameLimit - 20.0) / 280.0
+	If opt\FrameLimit > 0
+		opt\CurrFrameLimit = Max((opt\FrameLimit - 20.0) / 280.0, 0.01)
+	Else
+		opt\CurrFrameLimit = 0.0
+	EndIf
 	
 	opt\SmoothBars = IniGetInt(OptionFile, "Advanced", "Smooth Bars", True)
 	
@@ -482,7 +486,7 @@ Function SaveOptionsINI%(SaveGlobal% = False)
 	;[Block]
 	IniWriteInt(OptionFile, "Advanced", "Enable HUD", opt\HUDEnabled)
 	
-;	IniWriteInt(OptionFile, "Advanced", "Advanced", "First Person Body", opt\FirstPersonBodyEnabled)
+;	IniWriteInt(OptionFile, "Advanced", "First Person Body", opt\FirstPersonBodyEnabled)
 	
 	IniWriteInt(OptionFile, "Advanced", "Direct Sight", opt\DirectSight)
 	
@@ -566,6 +570,7 @@ Function ResetOptionsINI%()
 	opt\VoiceVolume = 0.5
 	
 	opt\EnableSFXRelease = True
+	opt\PrevEnableSFXRelease = opt\EnableSFXRelease
 	
 	opt\UserTrackMode = False
 	
