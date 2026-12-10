@@ -8,6 +8,21 @@ Function CopyInstanceBase%(Mesh$, Texture$ = "")
 	Return(CopyInstanced(FindInstanceBase(Mesh, Texture)))
 End Function
 
+Function ApplyEntityTextureRecursive%(Entity%, Tex%)
+	If Entity = 0 Then Return
+	
+	If EntityClass(Entity) = "Mesh"
+		EntityTexture(Entity, Tex)
+		UpdateEntityMaterial(Entity)
+	EndIf
+	
+	Local i%, ChildrenCount% = CountChildren(Entity)
+	
+	For i = 1 To ChildrenCount
+		ApplyEntityTextureRecursive(GetChild(Entity, i), Tex)
+	Next
+End Function
+
 Function FindInstanceBase%(Mesh$, Texture$ = "")
 	Local IB.InstanceBase, IBC.InstanceBase
 	
@@ -21,15 +36,16 @@ Function FindInstanceBase%(Mesh$, Texture$ = "")
 	Next
 	
 	; ~ If can't find, then create it
-	IB.InstanceBase = New InstanceBase
-	For IBC.InstanceBase = Each InstanceBase ; ~ Find same
-		If IBC\Mesh = Mesh
-			IB\Model = CopyEntity(IBC\Model)
-			Exit
-		EndIf
-	Next
+	Local BaseModel% = 0
 	
-	If IB\Model = 0 Then IB\Model = LoadMesh_Strict(Mesh)
+	If Texture <> "" Then BaseModel = FindInstanceBase(Mesh, "")
+	
+	IB.InstanceBase = New InstanceBase
+	If BaseModel <> 0
+		IB\Model = CopyEntity(BaseModel)
+	Else
+		IB\Model = LoadMesh_Strict(Mesh)
+	EndIf
 	IB\Mesh = Mesh
 	IB\Texture = Texture
 	EntityDestructor(IB\Model, FuncPtr(InstanceBaseDestructor))
@@ -39,8 +55,7 @@ Function FindInstanceBase%(Mesh$, Texture$ = "")
 	If Texture <> ""
 		Local Tex% = LoadTexture_Strict(Texture)
 		
-		EntityTexture(IB\Model, Tex)
-		UpdateEntityMaterial(IB\Model)
+		ApplyEntityTextureRecursive(IB\Model, Tex)
 		DeleteSingleTextureEntryFromCache(Tex) : Tex = 0
 	EndIf
 	
