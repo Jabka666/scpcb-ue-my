@@ -8220,7 +8220,7 @@ Function RenderUseItem%(item.Items)
 									Color(200, 0, 0)
 									If n_I\Curr049 <> Null
 										If (Not n_I\Curr049\HideFromNVG)
-											Dist = EntityDistanceSquared(Camera, n_I\Curr173\Collider)
+											Dist = EntityDistanceSquared(Camera, n_I\Curr049\Collider)
 											If Dist < DistToSCP
 												SqrValue = Sqr(Dist)
 												Oval(x - SqrValue * OvalShift, y - SqrValue * OvalShift, SqrValue * OvalRadius, SqrValue * OvalRadius, False)
