@@ -6983,10 +6983,6 @@ Function CreateMap%()
 								;[Block]
 								Color(0, 200, 0)
 								;[End Block]
-;							Case 5
-								;[Block]
-;								Color(255, 50, 50)
-								;[End Block]
 							Case 4
 								;[Block]
 								Color(50, 50, 255)
@@ -6997,8 +6993,12 @@ Function CreateMap%()
 								;[End Block]
 							Case 2
 								;[Block]
-								Color(255, 255, 50)
-								;[End Block]
+								If (CurrMapGrid\Grid[(x - 1) + (y * MapGridSize)] > MapGrid_NoTile And CurrMapGrid\Grid[(x + 1) + (y * MapGridSize)] > MapGrid_NoTile) Lor (CurrMapGrid\Grid[x + ((y - 1) * MapGridSize)] > MapGrid_NoTile And CurrMapGrid\Grid[x + ((y + 1) * MapGridSize)] > MapGrid_NoTile)
+									Color(255, 255, 50) ; ~ ROOM2
+								Else
+									Color(255, 140, 0) ; ~ ROOM2C
+								EndIf
+								;[End Bloc
 							Case 1
 								;[Block]
 								Color(255, 255, 255)
@@ -7018,7 +7018,7 @@ Function CreateMap%()
 			TextEx(6 * MenuScale, 12 * MenuScale, CurrMapGrid\RoomID[ROOM1])
 			Color(255, 255, 50)
 			TextEx(6 * MenuScale, 44 * MenuScale, CurrMapGrid\RoomID[ROOM2])
-			Color(255, 50, 50)
+			Color(255, 140, 0)
 			TextEx(6 * MenuScale, 76 * MenuScale, CurrMapGrid\RoomID[ROOM2C])
 			Color(50, 255, 255)
 			TextEx(6 * MenuScale, 108 * MenuScale, CurrMapGrid\RoomID[ROOM3])
