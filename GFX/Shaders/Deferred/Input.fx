@@ -201,7 +201,6 @@ inline void GetMaterial(in VS_OUTPUT_DEFERRED input, out float4 color, out float
 		
 		#define SampleTexture(tex, uv) Sample2DGrad(tex, uv, dx, dy)
 
-		// Отключаем тяжелый Parallax Occlusion Mapping дальше 6.5 метров (42.25 в квадрате)
 		if (eyeDistSq < 42.25f)
 		{
 			float3 N = normalize(input.Normal);

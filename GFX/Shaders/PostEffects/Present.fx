@@ -24,23 +24,48 @@ PS_INPUT VertexProcess(VS_INPUT input)
 	return output;
 }
 
+inline float3 ApplySoftShadowDither(float3 color, float2 pixelPos)
+{
+	float luma = GetIntensity(color);
+	float shadowMask = smoothstep(0.0, 0.015, luma) * smoothstep(0.28, 0.04, luma);
+	if (shadowMask <= 0.001) return color;
+
+	float n1 = frac(sin(dot(pixelPos, float2(12.9898, 78.233))) * 43758.5453);
+	float n2 = frac(sin(dot(pixelPos, float2(39.3468, 11.135))) * 24634.6345);
+	float dither = (n1 - n2) * (0.95 / 255.0) * shadowMask;
+	return saturate(color + dither);
+}
+
 float4 Present(PS_INPUT input) : OUTPUT(0)
 {
-    return float4(Sample2DLod0(ColorMap, input.TexCoord).rgb, 1.0);
+	#ifdef D3D11
+		float2 pixelPos = input.Pos.xy;
+	#else
+		float2 pixelPos = input.TexCoord * ViewportSize.xy;
+	#endif
+
+	float3 color = Sample2DLod0(ColorMap, input.TexCoord).rgb;
+	return float4(ApplySoftShadowDither(color, pixelPos), 1.0);
 }
 
 float4 PresentACES(PS_INPUT input) : OUTPUT(0)
 {
-    float3 color = Sample2DLod0(ColorMap, input.TexCoord).rgb;
-    color = pow(ACESFilm(color), 0.707);
-    return float4(LinearToSRGB(color), 1.0);
+	float3 color = Sample2DLod0(ColorMap, input.TexCoord).rgb;
+	color = pow(max(ACESFilm(color), 0.0), 0.707);
+	return float4(LinearToSRGB(color), 1.0);
 }
 
 float4 PresentPow(PS_INPUT input) : OUTPUT(0)
 {
-    float3 color = Sample2DLod0(ColorMap, input.TexCoord).rgb;
-    color = pow(color, 0.85);
-    return float4(LinearToSRGB(color), 1.0);
+	#ifdef D3D11
+		float2 pixelPos = input.Pos.xy;
+	#else
+		float2 pixelPos = input.TexCoord * ViewportSize.xy;
+	#endif
+
+	float3 color = Sample2DLod0(ColorMap, input.TexCoord).rgb;
+	color = pow(max(color, 0.0), 0.85);
+	return float4(ApplySoftShadowDither(LinearToSRGB(color), pixelPos), 1.0);
 }
 
 technique Main

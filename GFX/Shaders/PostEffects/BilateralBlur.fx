@@ -126,7 +126,15 @@ float4 FinalProcess(PS_INPUT input) : OUTPUT(0)
 
 	float far = step(fullResDepth, FarClip - 0.01);
 	float3 finalColor = totalColor / totalWeight;
-	return float4(lerp(centerColor, finalColor, far), 1.0);
+	float3 outColor = lerp(centerColor, finalColor, far);
+
+	#ifdef D3D11
+		float dither = (InterleavedGradientNoise(input.Pos.xy) - 0.5) * (1.2 / 255.0);
+	#else
+		float dither = (InterleavedGradientNoise(input.TexCoord * ViewportSize.xy) - 0.5) * (1.2 / 255.0);
+	#endif
+
+	return float4(max(outColor + dither, 0.0), 1.0);
 }
 
 float4 FinalSimpleProcess(PS_INPUT input) : OUTPUT(0)

@@ -1,3 +1,11 @@
+//--------------------------------------------------------------------------
+//	THIS FILE IS A PRIVATE PROPERTY OF EUCLID LABS STUDIO.
+//	THIS SHADER MAY NOT BE USED IN ANY PROJECTS
+//	WITHOUT THE EXPLICIT PERMISSION OF THE RIGHTS HOLDER. ANY USE OF THESE FILES
+//	IN YOUR PROJECTS REQUIRES PRIOR AGREEMENT WITH THE RIGHTS HOLDER.
+//	YOU CAN CONTACT US BY MAILING US ON EUCLIDLABSSTUDIO@GMAIL.COM.
+//--------------------------------------------------------------------------
+
 const float PI = 3.14159265358979323846;
 const float Epsilon = 0.0001;
 const float tubeWorldRadius = 0.05;
