@@ -4309,6 +4309,7 @@ Function NullGame%(PlayButtonSFX% = True)
 	skull_event = Null
 	PD_event = Null
 	forest_event = Null
+	scribe_event = Null
 	
 	IsUsingRadio = False
 	InvOpen = False

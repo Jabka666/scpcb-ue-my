@@ -349,12 +349,11 @@ End Function
 
 Function UpdateAlarmLights%()
 	Local al.AlarmLamp
-	Local PowTwoLightRenderDistance# = LightRenderDistance * LightRenderDistance
 	
 	For al.AlarmLamp = Each AlarmLamp
 		If SecondaryLightOn > 0.1 And (al\room = PlayerRoom Lor al\room\Dist < 6.0)
 			Local Dist# = EntityDistanceSquared(Camera, al\OBJ)
-			Local MaxDist# = (PowTwoLightRenderDistance + (al\Range * al\Range)) * LightVolume
+			Local MaxDist# = (LightRenderDistance + (al\Range * al\Range)) * LightVolume
 			
 			If Dist < MaxDist
 				If EntityHidden(al\ConeOBJ) Then ShowEntity(al\ConeOBJ)
@@ -4434,7 +4433,7 @@ Function CreateDecal.Decals(ID%, x#, y#, z#, Pitch#, Yaw#, Roll#, Size# = 1.0, A
 	de\FX = FX : de\BlendMode = BlendMode
 	de\R = R : de\G = G : de\B = B
 	de\MaxSize = 1.0
-	de\IsDecalOnFloor = (Pitch = 90.0)
+	de\IsDecalOnFloor = (Pitch > 89.0 And Pitch < 91.0)
 	
 	de\OBJ = CopyInstanced(FindDecalBase(ID, FX, BlendMode))
 	PositionEntity(de\OBJ, x, y, z, True)
