@@ -4160,8 +4160,6 @@ Function NullGame%(PlayButtonSFX% = True)
 	
 	RandomSeed = ""
 	
-	Delete(opttimer) : opttimer = Null
-	
 	DifficultyDMGMult = 0.0
 	UsedConsole = False
 	Delete(chs) : chs = Null

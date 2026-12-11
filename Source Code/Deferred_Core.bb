@@ -494,6 +494,17 @@ Function ClearDeferred%()
 	DeferredShadowMap[SHADOW_MAP_MIPMAPS] = 0
 	DeferredShadowMapCube[0] = 0
 	
+	CurrentCameraNear = 0
+	CurrentCameraFar = 0.0
+	
+	CurrentEyeX = 0.0 : CurrentEyeY = 0.0 : CurrentEyeZ = 0.0
+	CurrentLightIntensityScale = 1.0
+	CurrentTimeMS = 0
+	CurrentResDepth = 0
+	CurrentView = 0
+	CurrentIVP = 0
+	CurrentProj = 0
+	
 	If ShadeAdjustBank <> 0 Then FreeBank(ShadeAdjustBank) : ShadeAdjustBank = 0
 	
 	Delete Each DummyTexture
@@ -884,8 +895,6 @@ Function RenderLight%(Cam%, OBJ%, Range#, Length#, R%, G%, B%, Intensity#, LType
 	If Length > 0.0 Then EffectBits = EffectBits Or DEFERRED_SHADE_TUBE
 	
 	Local ShadeEffect% = GetShadeEffect(EffectBits)
-	
-	If ShadeEffect = 0 Then Return
 	
 	EffectMatrix(ShadeEffect, "InvViewProj", CurrentIVP)
 	
