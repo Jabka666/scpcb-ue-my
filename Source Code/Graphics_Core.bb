@@ -513,7 +513,7 @@ Function SetFontEx%(Font%)
 			;[Block]
 			FontName = "Default"
 			;[End Block]
-		Case fo\FontID[Font_Default_Big]
+		Case fo\FontID[Font_Default_Big], fo\FontID[Font_QuitConfirmation]
 			;[Block]
 			FontName = "Default_Big"
 			;[End Block]

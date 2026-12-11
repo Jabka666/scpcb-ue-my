@@ -1669,6 +1669,10 @@ Function RenderMainMenu%()
 					;[End Block]
 			End Select
 		EndIf
+	ElseIf mm\QuitMenu > 0
+		Color(255, 255, 255)
+		SetFontEx(fo\FontID[Font_QuitConfirmation])
+		TextEx(365 * MenuScale, 324 * MenuScale, "ARE YOU SURE?", True, True)
 	EndIf
 	
 	RenderMenuButtons()
