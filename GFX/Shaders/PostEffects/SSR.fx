@@ -18,7 +18,7 @@ uniform float SSRStep = 0.1;
 uniform float SSRBias = 0.02;
 uniform float SSRStrength = 1.0;
 
-static const int SSRMaxSteps = 40;
+static const int SSRMaxSteps = 64;
 
 DeclareSampler(ColorMap, 0, BLITZ_FILTER_POINT, BLITZ_ADDR_CLAMP, BLITZ_ADDR_CLAMP, 0.0, 1);
 DeclareSampler(DepthMap, 1, BLITZ_FILTER_POINT, BLITZ_ADDR_CLAMP, BLITZ_ADDR_CLAMP, 0.0, 1);
@@ -47,24 +47,20 @@ float4 SSRProcess(PS_INPUT input) : OUTPUT(0)
 	if (centerDepth > FarClip * 0.98) return 0.0;
 
 	float4 normalRaw = Sample2DLod0(NormalMap, uv);
-	float roughnessSq = dot(normalRaw.xyz, normalRaw.xyz);
-	if (roughnessSq >= 0.64) return 0.0;
+	float roughness = length(normalRaw.xyz);
 
-	float invRoughness = rsqrt(max(roughnessSq, 1e-8f));
-	float roughness = roughnessSq * invRoughness;
 	float roughFade = 1.0 - smoothstep(0.2, 0.8, roughness);
+	if (roughFade <= 0.001) return 0.0;
 
 	float3 worldPos = GetWorldPosition(uv, Sample2DLod0(DepthMap, uv).r, InvViewProj);
 	float metallic = normalRaw.a;
-	float3 normal = normalRaw.xyz * invRoughness;
+	float3 normal = normalize(normalRaw.xyz);
 	
 	float3 viewDelta = worldPos - CameraPosition;
-	float viewDistSq = dot(viewDelta, viewDelta);
-	float invViewDist = rsqrt(max(viewDistSq, 1e-8f));
-	float initialDepth = viewDistSq * invViewDist;
-	float3 viewDir = viewDelta * invViewDist;
+	float3 viewDir = normalize(viewDelta);
 	float3 R = reflect(viewDir, normal);
 
+	float initialDepth = length(viewDelta);
 	float localSSRStep = clamp(initialDepth * 0.02, 0.005, SSRStep);
 	float t = localSSRStep;
 	
@@ -93,7 +89,7 @@ float4 SSRProcess(PS_INPUT input) : OUTPUT(0)
 		if (puv.x < 0.0 || puv.x > 1.0 || puv.y < 0.0 || puv.y > 1.0) break;
 
 		float surfaceDepth = Sample2DLod0(LinearDepthMap, puv).r;
-		float currentStep = max(localSSRStep, t * 0.075);
+		float currentStep = max(localSSRStep, t * 0.06);
 
 		if (surfaceDepth > FarClip * 0.98) 
 		{
@@ -107,13 +103,14 @@ float4 SSRProcess(PS_INPUT input) : OUTPUT(0)
 		if (rayDepth >= surfaceDepth + SSRBias && rayDepth < surfaceDepth + thickness)
 		{
 			float3 hitNormalRaw = Sample2DLod0(NormalMap, puv).xyz;
+			float3 hitNormal = normalize(hitNormalRaw);
 
-			if (dot(R, hitNormalRaw) < -0.1 * length(hitNormalRaw))
+			if (dot(R, hitNormal) < -0.1)
 			{
 				float t0 = t - currentStep;
 				float t1 = t;
 
-				[unroll]for (int j = 0; j < 3; ++j)
+				[unroll]for (int j = 0; j < 4; ++j)
 				{
 					float tMid = (t0 + t1) * 0.5;
 					
@@ -142,14 +139,12 @@ float4 SSRProcess(PS_INPUT input) : OUTPUT(0)
 		t += currentStep;
 	}
 
-	if (hitFound <= 0.0) return 0.0;
-
 	float distFade = 1.0 - smoothstep(SSRMaxDistance * 0.5, SSRMaxDistance, hitT);
 	float edgeFade = smoothstep(0.0, 0.15, min(min(hitUV.x, 1.0 - hitUV.x), min(hitUV.y, 1.0 - hitUV.y)));
 
 	float fade = distFade * edgeFade * roughFade;
 	float3 reflectedColor = Sample2DLod0(ColorMap, hitUV).rgb;
-	float3 finalColor = reflectedColor * environmentSpecular * SSRStrength * fade;
+	float3 finalColor = reflectedColor * environmentSpecular * SSRStrength * fade * hitFound;
 
 	return float4(finalColor, 1.0);
 }
