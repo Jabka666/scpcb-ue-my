@@ -6143,26 +6143,28 @@ Function UpdateUseItem%(item.Items)
 				EndIf
 			EndIf
 			;[End Block]
-		Case it_scp1025
+		Case it_scp1025, it_fine1025
 			;[Block]
 			GiveAchievement("1025")
-			If item\State3 = 0.0
+			Local FirstRead% = (item\State3 = 0.0)
+			If FirstRead
 				item\State = Rand(0, 6)
-				If I_714\Using = 0 And wi\GasMask <> 4 And wi\HazmatSuit <> 4 Then I_1025\State[item\State] = Max(1.0, I_1025\State[item\State])
 				item\State3 = 1.0
 			EndIf
-			If item\ItemTemplate\Img = 0
-				item\ItemTemplate\Img = ResizeImageEx(LoadImage_Strict(ItemHUDTexturePath + "page_1025(" + (Int(item\State) + 1) + ").png"), MenuScale, MenuScale)
-				item\ItemTemplate\ImgWidth = ImageWidth(item\ItemTemplate\Img) / 2
-				item\ItemTemplate\ImgHeight = ImageHeight(item\ItemTemplate\Img) / 2
+
+			Local RemovedRing% = False
+			If I_714\Using > 0
+				If KeyHit(18) ; E
+					CreateMsg(GetLocalString("msg", "714.off"))
+					I_714\Using = 0
+					RemovedRing = True
+				EndIf
 			EndIf
-			;[End Block]
-		Case it_fine1025
-			;[Block]
-			GiveAchievement("1025")
-			If item\State3 = 0.0
-				item\State = Rand(0, 6)
-				If I_714\Using = 0 And wi\GasMask <> 4 And wi\HazmatSuit <> 4
+
+			If (FirstRead Lor RemovedRing) And I_714\Using = 0 And wi\GasMask <> 4 And wi\HazmatSuit <> 4
+				If item\ItemTemplate\ID = it_scp1025
+					I_1025\State[item\State] = Max(1.0, I_1025\State[item\State])
+				Else
 					Select item\State
 						Case 0.0
 							;[Block]
@@ -6184,10 +6186,12 @@ Function UpdateUseItem%(item.Items)
 							;[End Block]
 					End Select
 				EndIf
-				item\State3 = 1.0
 			EndIf
+
 			If item\ItemTemplate\Img = 0
-				item\ItemTemplate\Img = ResizeImageEx(LoadImage_Strict(ItemHUDTexturePath + "page_fine_1025(" + (Int(item\State) + 1) + ").png"), MenuScale, MenuScale)
+				Local PagePrefix$ = "page_1025("
+				If item\ItemTemplate\ID = it_fine1025 Then PagePrefix = "page_fine_1025("
+				item\ItemTemplate\Img = ResizeImageEx(LoadImage_Strict(ItemHUDTexturePath + PagePrefix + (Int(item\State) + 1) + ").png"), MenuScale, MenuScale)
 				item\ItemTemplate\ImgWidth = ImageWidth(item\ItemTemplate\Img) / 2
 				item\ItemTemplate\ImgHeight = ImageHeight(item\ItemTemplate\Img) / 2
 			EndIf
@@ -8022,7 +8026,26 @@ Function RenderUseItem%(item.Items)
 			;[End Block]
 		Case it_paper, it_oldpaper, it_scp1025, it_fine1025, it_badge
 			;[Block]
-			If item\ItemTemplate\Img <> 0 And me\BlinkTimer > -6.0 Then DrawBlock(item\ItemTemplate\Img, mo\Viewport_Center_X - item\ItemTemplate\ImgWidth, mo\Viewport_Center_Y - item\ItemTemplate\ImgHeight)
+			If item\ItemTemplate\Img <> 0 And me\BlinkTimer > -6.0
+				DrawBlock(item\ItemTemplate\Img, mo\Viewport_Center_X - item\ItemTemplate\ImgWidth, mo\Viewport_Center_Y - item\ItemTemplate\ImgHeight)
+				If I_714\Using > 0 And (item\ItemTemplate\ID = it_scp1025 Lor item\ItemTemplate\ID = it_fine1025)
+					Local RingTemplate.ItemTemplates
+					If I_714\Using = 1
+						RingTemplate = GetItemTemplate("Coarse SCP-714", it_coarse714)
+					Else
+						RingTemplate = GetItemTemplate("SCP-714", it_scp714)
+					EndIf
+					If RingTemplate <> Null
+						Local RingIcon% = RingTemplate\InvImg
+						Local RingPrompt$ = "E - Remove ring"
+						SetFontEx(fo\FontID[Font_Default])
+						x = opt\GraphicWidth - (16 * MenuScale) - (Max(ImageWidth(RingIcon), StringWidth(RingPrompt)) / 2)
+						y = opt\GraphicHeight - (16 * MenuScale) - ImageHeight(RingIcon)
+						DrawImage(RingIcon, x - (ImageWidth(RingIcon) / 2), y)
+						TextEx(x, y - FontHeight() - (10 * MenuScale), RingPrompt, True)
+					EndIf
+				EndIf
+			EndIf
 			;[End Block]
 		Case it_ticket, it_badge2
 			;[Block]
