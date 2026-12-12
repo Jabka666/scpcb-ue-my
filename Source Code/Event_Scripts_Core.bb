@@ -9893,23 +9893,21 @@ End Function
 
 Function UpdateEvent_106_Victim_Wall%(e.Events)
 	Local de.Decals
-	
-	If PlayerRoom = e\room
-		If Rand(200) = 1 And e\EventState = 0.0 Then e\EventState = 1.0
+
+	If PlayerRoom = e\room And e\EventState < 5.0
+		Local DecalIndex%
+
+		For DecalIndex = 0 To 3
+			TFormPoint(80.0 - 160.0 * (DecalIndex Mod 2), 0.0, -180.0 + 120.0 * DecalIndex, e\room\OBJ, 0)
+			de.Decals = CreateDecal(DECAL_CORROSIVE_1, TFormedX(), e\room\y + 0.005, TFormedZ(), 90.0, 90.0 * DecalIndex, 0.0, 0.05, 0.8)
+			de\SizeChange = 0.0015
+			PlaySoundEx(snd_I\DecaySFX[0], Camera, de\OBJ, 2.0, 0.5)
+		Next
+		e\EventState = 5.0
 	EndIf
-	If e\EventState > 0.0
-		While e\EventState < 5.0
-			If Rand(120) = 1
-				de.Decals = CreateDecal(DECAL_CORROSIVE_1, e\room\x + Rnd(-2.0, 2.0), e\room\y + 0.005, e\room\z + Rnd(-2.0, 2.0), 90.0, Rnd(360.0), 0.0, 0.05, 0.8)
-				de\SizeChange = 0.0015
-				
-				PlaySoundEx(snd_I\DecaySFX[0], Camera, de\OBJ, 2.0, 0.5)
-				
-				e\EventState = e\EventState + 1.0
-			EndIf
-		Wend
-	EndIf
-	If Rand(200) = 1 And e\EventState = 5.0 And e\room\NPC[0] = Null
+	If e\EventState >= 5.0 And e\room\NPC[0] = Null
+		e\EventState += fps\Factor[0]
+		If e\EventState < 90.0 Then Return
 		TFormPoint(-245.0, 65.0, 0.0, e\room\OBJ, 0)
 		e\room\NPC[0] = CreateNPC(NPCTypeD, TFormedX(), TFormedY(), TFormedZ())
 		e\room\NPC[0]\State = -1.0 : e\room\NPC[0]\State3 = -1.0
