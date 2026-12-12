@@ -9843,7 +9843,7 @@ Function UpdateEvent_106_Victim%(e.Events)
 		
 		If e\EventState > 0.0
 			e\EventState += fps\Factor[0]
-			If e\EventState > 200.0
+			If e\EventState > 80.0
 				If e\room\NPC[0] = Null
 					e\room\NPC[0] = CreateNPC(NPCTypeD, e\room\x, e\room\y + 862.0 * RoomScale, e\room\z)
 					e\room\NPC[0]\State = -1.0 : e\room\NPC[0]\State3 = -1.0
