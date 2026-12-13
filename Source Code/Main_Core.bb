@@ -1020,6 +1020,7 @@ Function ResetNegativeStats%(Revive% = False)
 		ShowEntity(me\Collider)
 		
 		me\Terminated = False
+		me\KilledBy895 = False
 		me\KillAnim = 0
 		SetCrouch(False)
 	EndIf
@@ -3050,7 +3051,7 @@ Function DelSaveOnKeter%()
 	EndIf
 End Function
 
-Function Kill%(IsBloody% = False, Animated% = True)
+Function Kill%(IsBloody% = False, Animated% = True, By895% = False)
 	If chs\GodMode Lor EndingA3Active Then Return
 	
 	Stop420JTrip()
@@ -3092,6 +3093,7 @@ Function Kill%(IsBloody% = False, Animated% = True)
 			RotateEntity(me\Head, 0.0, EntityYaw(Camera), 0.0)
 		EndIf
 		
+		me\KilledBy895 = By895
 		me\Terminated = True
 	EndIf
 End Function
