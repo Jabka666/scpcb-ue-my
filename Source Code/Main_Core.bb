@@ -6156,6 +6156,7 @@ Function UpdateUseItem%(item.Items)
 			If I_714\Using > 0
 				If KeyHit(18) ; E
 					CreateMsg(GetLocalString("msg", "714.off"))
+					PlaySound_Strict(snd_I\PickSFX[ITEM_SOUND_METAL])
 					I_714\Using = 0
 					RemovedRing = True
 				EndIf
