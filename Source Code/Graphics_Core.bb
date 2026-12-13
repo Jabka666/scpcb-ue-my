@@ -345,8 +345,8 @@ Function ShouldPlaySpiralMovie%()
 	Return(Rand(100) <= 5)
 End Function
 
-Function PlaySpiralMovie%()
-	Local MovieFile$ = "GFX\Menu\spiral"
+Function PlayDeathMovie%(MovieName$)
+	Local MovieFile$ = "GFX\Menu\" + MovieName
 	
 	If FileType(MovieFile + ".webm") <> 1 Lor FileType(MovieFile + ".ogg") <> 1 Then Return(False)
 	

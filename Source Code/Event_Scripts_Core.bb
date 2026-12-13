@@ -5187,7 +5187,7 @@ Function UpdateEvent_Cont1_895%(e.Events)
 					EndIf
 					msg\DeathMsg = GetLocalString("death", StrTemp)
 					EntityTexture(t\OverlayID[OVERLAY_NVG], t\OverlayTextureID[1])
-					If me\VomitTimer < -10.0 Then Kill()
+					If me\VomitTimer < -10.0 Then Kill(False, True, True)
 				ElseIf me\Sanity < -800.0
 					If Rand(3) = 1 Then EntityTexture(t\OverlayID[OVERLAY_NVG], t\OverlayTextureID[1])
 					If Rand(6) < 5
@@ -7117,6 +7117,7 @@ Function StartEndingA3%(e.Events, AutoRun% = False, RunYaw# = 0.0)
 	
 	me\Playable = 1
 	me\Terminated = False
+	me\KilledBy895 = False
 	me\DeathTimer = 0.0
 	me\FallTimer = 0.0
 	me\CurrSpeed = 0.0
@@ -7139,6 +7140,7 @@ Function UpdateEndingA3%(e.Events)
 	CanSave = 0
 	me\Playable = 1
 	me\Terminated = False
+	me\KilledBy895 = False
 	me\DeathTimer = 0.0
 	me\FallTimer = 0.0
 	StopMouseMovement()

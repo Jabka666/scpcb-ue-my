@@ -4748,7 +4748,7 @@ Function UpdateSecurityCams%()
 					me\RestoreSanity = False
 					me\Sanity = -1010.0
 					msg\DeathMsg = GetLocalString("death", "895")
-					If me\VomitTimer < -10.0 Then Kill()
+					If me\VomitTimer < -10.0 Then Kill(False, True, True)
 				EndIf
 				
 				If DoVisibilityCheck
