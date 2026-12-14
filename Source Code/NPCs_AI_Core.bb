@@ -2664,7 +2664,7 @@ Function UpdateNPCType173%(n.NPCs)
 								Local ShouldExit% = False
 								
 								For d.Doors = Each Doors
-									If d\HasOneSide Lor d\Open Lor (d\OpenState > 0.0 And d\OpenState < 180.0) Lor d\KeyCard <> 0 Lor d\Code <> 0 Lor d\DoorType = ELEVATOR_DOOR Lor d\DisableWaypoint Then Continue
+									If (d\room <> Null And d\room\Dist > 15.0) Lor d\HasOneSide Lor d\Open Lor (d\OpenState > 0.0 And d\OpenState < 180.0) Lor d\KeyCard <> 0 Lor d\Code <> 0 Lor d\DoorType = ELEVATOR_DOOR Lor d\DisableWaypoint Then Continue
 									
 									For i = 0 To 1
 										If d\Buttons[i] = 0 Then Continue
@@ -3180,7 +3180,8 @@ Function UpdateNPCType513_1%(n.NPCs)
 			Local PlayerPosZ# = EntityZ(me\Collider)
 			
 			For w.WayPoints = Each WayPoints
-				If w\room = PlayerRoom Then Continue
+				If w\room = PlayerRoom Lor w\room = Null Then Continue
+				If w\room\Dist > 20.0 Then Continue
 				
 				Local WaypointPosX# = EntityX(w\OBJ, True)
 				Local WaypointPosZ# = EntityZ(w\OBJ, True)
@@ -3191,9 +3192,7 @@ Function UpdateNPCType513_1%(n.NPCs)
 					ResetEntity(n\Collider)
 					
 					n\LastSeen = 0.0
-					
 					n\Path[0] = w
-					
 					n\Idle = 0
 					n\State2 = 70.0 * Rnd(15.0, 20.0)
 					n\State = Max(Rand(-1, 2), 0)
@@ -3265,6 +3264,8 @@ Function UpdateNPCType513_1%(n.NPCs)
 				Local NPCPosZ# = EntityZ(n\Collider)
 				
 				For w.WayPoints = Each WayPoints
+					If w\room <> Null And w\room\Dist > 25.0 Then Continue
+					
 					Local Dist2# = DistanceSquared(NPCPosX, EntityX(w\OBJ), NPCPosZ, EntityZ(w\OBJ))
 					
 					If Dist2 > 1.0 And Dist2 < 64.0
@@ -4004,32 +4005,35 @@ Function UpdateNPCType939%(n.NPCs)
 			;[End Block]
 	End Select
 	
-	If n\State < 3.0 And (Not (chs\NoTarget Lor I_268\InvisibilityOn Lor me\Terminated)) ; And (Not n\IgnorePlayer)
-		Visible = EntityVisible(me\Collider, n\Collider) ; ~ TODO: Remove EntityVisible. Place only after Distance functions!
-		Dist = EntityDistanceSquared(n\Collider, me\Collider) + ((Not Visible) * 4.0)
-		If Dist < 2.25 Lor ((me\SndVolume * me\SndVolume) > Dist And Visible)
-			If n\State <> 3.0
-				PlaySoundEx(LoadTempSound("SFX\SCP\939\Horror.ogg"), Camera, n\Collider)
-				LoadNPCSound(n, "SFX\SCP\939\" + (n\ID Mod 3) + "Attack" + Rand(0, 2) + ".ogg")
-				n\SoundCHN = PlaySoundEx(n\Sound, Camera, n\Collider, 10.0, 1.0, True)
-				n\State = 3.0
+	If n\State < 3.0 And (Not (chs\NoTarget Lor I_268\InvisibilityOn Lor me\Terminated)); And (Not n\IgnorePlayer)
+		Dist = EntityDistanceSquared(n\Collider, me\Collider)
+		If Dist < 64.0
+			Visible = EntityVisible(me\Collider, n\Collider)
+			Dist = Dist + ((Not Visible) * 4.0)
+			If Dist < 2.25 Lor ((me\SndVolume * me\SndVolume) > Dist And Visible)
+				If n\State <> 3.0
+					PlaySoundEx(LoadTempSound("SFX\SCP\939\Horror.ogg"), Camera, n\Collider)
+					LoadNPCSound(n, "SFX\SCP\939\" + (n\ID Mod 3) + "Attack" + Rand(0, 2) + ".ogg")
+					n\SoundCHN = PlaySoundEx(n\Sound, Camera, n\Collider, 10.0, 1.0, True)
+					n\State = 3.0
+				EndIf
+			ElseIf (me\SndVolume * 1.25) * (me\SndVolume * 1.25) > Dist
+				If n\State <> 1.0
+					PlaySoundEx(LoadTempSound("SFX\SCP\939\Horror.ogg"), Camera, n\Collider, 5.0)
+					LoadNPCSound(n, "SFX\SCP\939\" + (n\ID Mod 3) + "Alert" + Rand(0, 2) + ".ogg")
+					;LoadNPCSound(n, "SFX\SCP\939\" + (n\ID Mod 3) + "Attack" + Rand(0, 2) + ".ogg")
+					n\SoundCHN = PlaySoundEx(n\Sound, Camera, n\Collider, 10.0, 1.0, True)
+					SetNPCFrame(n, 1443.0)
+					n\State = 1.0
+				EndIf
+;			ElseIf (me\SndVolume * 1.25) * (me\SndVolume * 1.25) > Max(0.0, Dist - 9.0)
+;				If n\State = 2.0
+;					LoadNPCSound(n, "SFX\SCP\939\" + (n\ID Mod 3) + "Alert" + Rand(0, 2) + ".ogg")
+;					n\SoundCHN = PlaySoundEx(n\Sound, Camera, n\Collider, 10.0, 1.0, True)
+;					n\LastSeen = 70.0 * Rand(4.0, 5.0)
+;					n\State = 0.0
+;				EndIf
 			EndIf
-		ElseIf (me\SndVolume * 1.25) * (me\SndVolume * 1.25) > Dist
-			If n\State <> 1.0
-				PlaySoundEx(LoadTempSound("SFX\SCP\939\Horror.ogg"), Camera, n\Collider, 5.0)
-				LoadNPCSound(n, "SFX\SCP\939\" + (n\ID Mod 3) + "Alert" + Rand(0, 2) + ".ogg")
-				;LoadNPCSound(n, "SFX\SCP\939\" + (n\ID Mod 3) + "Attack" + Rand(0, 2) + ".ogg")
-				n\SoundCHN = PlaySoundEx(n\Sound, Camera, n\Collider, 10.0, 1.0, True)
-				SetNPCFrame(n, 1443.0)
-				n\State = 1.0
-			EndIf
-;		ElseIf (me\SndVolume * 1.25) * (me\SndVolume * 1.25) > Max(0.0, Dist - 9.0)
-;			If n\State = 2.0
-;				LoadNPCSound(n, "SFX\SCP\939\" + (n\ID Mod 3) + "Alert" + Rand(0, 2) + ".ogg")
-;				n\SoundCHN = PlaySoundEx(n\Sound, Camera, n\Collider, 10.0, 1.0, True)
-;				n\LastSeen = 70.0 * Rand(4.0, 5.0)
-;				n\State = 0.0
-;			EndIf
 		EndIf
 	EndIf
 	
