@@ -3177,7 +3177,7 @@ Function UpdateNPCType513_1%(n.NPCs)
 		EndIf
 		If Rand(700) = 1
 			Local PlayerPosX# = EntityX(me\Collider)
-			Local PlayerPosZ# = EntityX(me\Collider)
+			Local PlayerPosZ# = EntityZ(me\Collider)
 			
 			For w.WayPoints = Each WayPoints
 				If w\room = PlayerRoom Then Continue
@@ -4803,13 +4803,12 @@ Function UpdateNPCType1048_A%(n.NPCs)
 	
 	Local Dist# = EntityDistanceSquared(n\Collider, me\Collider)
 	
-	n\Speed = 1.0
 	Select n\State
 		Case 0.0 ; ~ Idle
 			;[Block]
 			n\CurrSpeed = CurveValue(0.0, n\CurrSpeed, 5.0)
 			
-			AnimateNPC(n, 2.0, 399.0, n\Speed)
+			AnimateNPC(n, 2.0, 399.0, 1.0)
 			
 			If Rand(350) = 1 And (Not ChannelPlaying(n\SoundCHN)) Then n\SoundCHN = PlaySoundEx(LoadTempSound("SFX\SCP\1048A\Random" + Rand(0, 4) + ".ogg"), Camera, n\Collider, 8.0, 1.0, True)
 			If Dist < 16.0 And EntityVisible(n\Collider, me\Collider) And (Not (chs\NoTarget Lor I_268\InvisibilityOn))
@@ -4820,8 +4819,6 @@ Function UpdateNPCType1048_A%(n.NPCs)
 			;[End Block]
 		Case 1.0 ; ~ Walks
 			;[Block]
-			n\Speed = 0.008
-			
 			UpdateNPCBlinking(n)
 			
 			Local PlayerSeeable% = NPCSeesPlayer(n, 8.0 - me\CrouchState, 360.0)

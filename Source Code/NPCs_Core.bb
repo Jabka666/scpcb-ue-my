@@ -532,7 +532,7 @@ Function CreateNPC.NPCs(NPCType%, x#, y#, z#)
 			n\CollRadiusW = 0.07
 			n\CollRadiusH = 0.16
 			n\CollRadiusCenter = -0.01
-			n\Speed = 0.01
+			n\Speed = 0.008
 			n\HP = 60
 			
 			n\Collider = CreatePivot()

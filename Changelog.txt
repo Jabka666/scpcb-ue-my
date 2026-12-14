@@ -107,7 +107,6 @@
 - Fixed fire overlay not animating correctly.
 
 [Known issues]
-- Rooms can overlap and block the way.
 - Battery issues caused by having multiple night vision devices.
 
 {v2.2_Beta!}
