@@ -1374,7 +1374,7 @@ Function TeleportCloser%(n.NPCs)
 	
 	For w.WayPoints = Each WayPoints
 		If w\door <> Null Then Continue
-		If w\room\RoomTemplate\RoomID = r_cont3_009 Then Continue
+		If w\room <> Null And w\room\RoomTemplate\RoomID = r_cont3_009 Then Continue
 		
 		Dist = DistanceSquared(EntityX(w\OBJ, True), EntityX(n\Collider, True), EntityZ(w\OBJ, True), EntityZ(n\Collider, True))
 		If Dist > 1.0 And Dist < 100.0
