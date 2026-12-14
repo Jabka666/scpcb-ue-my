@@ -6174,8 +6174,6 @@ Function PreventRoomOverlap%(r.Rooms)
 	If (Not IsIntersecting) Then Return(True)
 	
 	; ~ Room is either not a ROOM2 or the ROOM2 is still intersecting, now trying to swap the room with another of the same type
-	IsIntersecting = True
-	
 	Local x2#, z2#, Rot#, Rot2#
 	
 	For r2.Rooms = Each Rooms
@@ -6240,17 +6238,14 @@ Function PreventRoomOverlap%(r.Rooms)
 					PositionEntity(r2\OBJ, r2\x, r2\y, r2\z)
 					RotateEntity(r2\OBJ, 0.0, r2\Angle, 0.0)
 					CalculateRoomExtents(r2)
-					
-					IsIntersecting = False
+				Else
+					Return(True)
 				EndIf
 			EndIf
 		EndIf
 	Next
 	
-	; ~ Room was able to the placed in a different spot
-	If (Not IsIntersecting) Then Return(True)
-	
-	Return(True)
+	Return(False)
 End Function
 
 Const MapGridSize% = 21

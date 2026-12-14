@@ -308,44 +308,49 @@ End Function
 Const ShrinkAmount# = 0.05
 
 Function CalculateRoomExtents%(r.Rooms)
-	; ~ Convert from the rooms local space to world space
+	; ~ Transform local min and max offsets
 	TFormVector(r\RoomTemplate\MinX, r\RoomTemplate\MinY, r\RoomTemplate\MinZ, r\OBJ, 0)
-	r\MinX = TFormedX()
-	r\MinY = TFormedY()
-	r\MinZ = TFormedZ()
 	
-	; ~ Convert from the rooms local space to world space
-	TFormVector(r\RoomTemplate\MidX, r\RoomTemplate\MidY, r\RoomTemplate\MidZ, r\OBJ, 0)
-	r\MidX = TFormedX()
-	r\MidY = TFormedY()
-	r\MidZ = TFormedZ()
+	Local x1# = TFormedX()
+	Local y1# = TFormedY()
+	Local z1# = TFormedZ()
 	
-	; ~ Convert from the rooms local space to world space
 	TFormVector(r\RoomTemplate\MaxX, r\RoomTemplate\MaxY, r\RoomTemplate\MaxZ, r\OBJ, 0)
-	r\MaxX = TFormedX()
-	r\MaxY = TFormedY()
-	r\MaxZ = TFormedZ()
 	
-	If r\MinX > r\MaxX
-		Local TempX# = r\MaxX
+	Local x2# = TFormedX()
+	Local y2# = TFormedY()
+	Local z2# = TFormedZ()
+	
+	If x1 > x2
+		Local TempX# = x2
 		
-		r\MaxX = r\MinX
-		r\MinX = TempX
+		x2 = x1
+		x1 = TempX
 	EndIf
-	If r\MinZ > r\MaxZ
-		Local TempZ# = r\MaxZ
+	If y1 > y2
+		Local TempY# = y2
 		
-		r\MaxZ = r\MinZ
-		r\MinZ = TempZ
+		y2 = y1
+		y1 = TempY
+	EndIf
+	If z1 > z2
+		Local TempZ# = z2
+		
+		z2 = z1
+		z1 = TempZ
 	EndIf
 	
-	r\MinX = r\MinX + ShrinkAmount + r\MidX
-	r\MinY = r\MinY + ShrinkAmount
-	r\MinZ = r\MinZ + ShrinkAmount + r\MidZ
+	r\MinX = r\x + x1 + ShrinkAmount
+	r\MinY = r\y + y1 + ShrinkAmount
+	r\MinZ = r\z + z1 + ShrinkAmount
 	
-	r\MaxX = r\MaxX - ShrinkAmount - r\MidX
-	r\MaxY = r\MaxY - ShrinkAmount
-	r\MaxZ = r\MaxZ - ShrinkAmount - r\MidZ
+	r\MaxX = r\x + x2 - ShrinkAmount
+	r\MaxY = r\y + y2 - ShrinkAmount
+	r\MaxZ = r\z + z2 - ShrinkAmount
+	
+	r\MidX = (r\MinX + r\MaxX) * 0.5
+	r\MidY = (r\MinY + r\MaxY) * 0.5
+	r\MidZ = (r\MinZ + r\MaxZ) * 0.5
 End Function
 
 Function CheckRoomOverlap%(r1.Rooms, r2.Rooms)
@@ -409,3 +414,6 @@ Function MoveEntityToLocation%(Entity%, x#, y#, z#, Pitch#, Yaw#, Roll#, Speed#,
 End Function
 
 Const WeightFile$ = "Data\weight.ini"
+
+;~IDEal Editor Parameters:
+;~C#Blitz3D TSS
