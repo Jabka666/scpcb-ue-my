@@ -5187,7 +5187,7 @@ Function UpdateEvent_Cont1_895%(e.Events)
 					EndIf
 					msg\DeathMsg = GetLocalString("death", StrTemp)
 					EntityTexture(t\OverlayID[OVERLAY_NVG], t\OverlayTextureID[1])
-					If me\VomitTimer < -10.0 Then Kill()
+					If me\VomitTimer < -10.0 Then Kill(False, True, True)
 				ElseIf me\Sanity < -800.0
 					If Rand(3) = 1 Then EntityTexture(t\OverlayID[OVERLAY_NVG], t\OverlayTextureID[1])
 					If Rand(6) < 5
@@ -7117,6 +7117,7 @@ Function StartEndingA3%(e.Events, AutoRun% = False, RunYaw# = 0.0)
 	
 	me\Playable = 1
 	me\Terminated = False
+	me\KilledBy895 = False
 	me\DeathTimer = 0.0
 	me\FallTimer = 0.0
 	me\CurrSpeed = 0.0
@@ -7139,6 +7140,7 @@ Function UpdateEndingA3%(e.Events)
 	CanSave = 0
 	me\Playable = 1
 	me\Terminated = False
+	me\KilledBy895 = False
 	me\DeathTimer = 0.0
 	me\FallTimer = 0.0
 	StopMouseMovement()
@@ -9843,7 +9845,7 @@ Function UpdateEvent_106_Victim%(e.Events)
 		
 		If e\EventState > 0.0
 			e\EventState += fps\Factor[0]
-			If e\EventState > 200.0
+			If e\EventState > 80.0
 				If e\room\NPC[0] = Null
 					e\room\NPC[0] = CreateNPC(NPCTypeD, e\room\x, e\room\y + 862.0 * RoomScale, e\room\z)
 					e\room\NPC[0]\State = -1.0 : e\room\NPC[0]\State3 = -1.0
@@ -9893,23 +9895,21 @@ End Function
 
 Function UpdateEvent_106_Victim_Wall%(e.Events)
 	Local de.Decals
-	
-	If PlayerRoom = e\room
-		If Rand(200) = 1 And e\EventState = 0.0 Then e\EventState = 1.0
+
+	If PlayerRoom = e\room And e\EventState < 5.0
+		Local DecalIndex%
+
+		For DecalIndex = 0 To 3
+			TFormPoint(80.0 - 160.0 * (DecalIndex Mod 2), 0.0, -180.0 + 120.0 * DecalIndex, e\room\OBJ, 0)
+			de.Decals = CreateDecal(DECAL_CORROSIVE_1, TFormedX(), e\room\y + 0.005, TFormedZ(), 90.0, 90.0 * DecalIndex, 0.0, 0.05, 0.8)
+			de\SizeChange = 0.0015
+			PlaySoundEx(snd_I\DecaySFX[0], Camera, de\OBJ, 2.0, 0.5)
+		Next
+		e\EventState = 5.0
 	EndIf
-	If e\EventState > 0.0
-		While e\EventState < 5.0
-			If Rand(120) = 1
-				de.Decals = CreateDecal(DECAL_CORROSIVE_1, e\room\x + Rnd(-2.0, 2.0), e\room\y + 0.005, e\room\z + Rnd(-2.0, 2.0), 90.0, Rnd(360.0), 0.0, 0.05, 0.8)
-				de\SizeChange = 0.0015
-				
-				PlaySoundEx(snd_I\DecaySFX[0], Camera, de\OBJ, 2.0, 0.5)
-				
-				e\EventState = e\EventState + 1.0
-			EndIf
-		Wend
-	EndIf
-	If Rand(200) = 1 And e\EventState = 5.0 And e\room\NPC[0] = Null
+	If e\EventState >= 5.0 And e\room\NPC[0] = Null
+		e\EventState += fps\Factor[0]
+		If e\EventState < 90.0 Then Return
 		TFormPoint(-245.0, 65.0, 0.0, e\room\OBJ, 0)
 		e\room\NPC[0] = CreateNPC(NPCTypeD, TFormedX(), TFormedY(), TFormedZ())
 		e\room\NPC[0]\State = -1.0 : e\room\NPC[0]\State3 = -1.0
