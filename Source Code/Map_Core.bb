@@ -3123,10 +3123,14 @@ Function BreakDoor%(d.Doors, x#, y#, z#)
 	Local i%
 	
 	If NotOneSide
-		emit.Emitter = SetEmitter(Null, EntityX(d\OBJ, True), EntityY(d\OBJ, True), EntityZ(d\OBJ, True), 16)
+		Local DoorX# = EntityX(d\OBJ, True)
+		Local DoorY# = EntityY(d\OBJ, True)
+		Local DoorZ# = EntityZ(d\OBJ, True)
+		
+		emit.Emitter = SetEmitter(Null, DoorX, DoorY, DoorZ, 16)
 		EntityParent(emit\Owner, d\OBJ)
 		
-		PlaySoundEx(snd_I\OpenDoorFastSFX, Camera, d\FrameOBJ, 10.0, 1)
+		PlaySoundEx(snd_I\OpenDoorFastSFX, Camera, d\FrameOBJ, 10.0, 1.0)
 		
 		For i = 0 To 1
 			If d\Buttons[i] <> 0
@@ -3138,9 +3142,9 @@ Function BreakDoor%(d.Doors, x#, y#, z#)
 	d\BreakDirection = 66
 	If d\IsBreak Lor d\DoorType = ELEVATOR_DOOR Then Return
 	
-	Local Dist# = EntityDistance(d\FrameOBJ, Camera)
+	Local Dist# = EntityDistanceSquared(d\FrameOBJ, Camera)
 	
-	If Dist < 8.0 Then me\BigCameraShake = Max(me\BigCameraShake, 8.0 - Dist)
+	If Dist < 64.0 Then me\BigCameraShake = Max(me\BigCameraShake, 8.0 - Sqr(Dist))
 	
 	TFormPoint(x, y, z, 0, d\FrameOBJ)
 	
@@ -3152,10 +3156,10 @@ Function BreakDoor%(d.Doors, x#, y#, z#)
 	If d\OBJ2 <> 0 Then EntityFX(d\OBJ2, 16)
 	
 	If NotOneSide
-		emit.Emitter = SetEmitter(Null, EntityX(d\OBJ, True), EntityY(d\OBJ, True), EntityZ(d\OBJ, True), 16)
+		emit.Emitter = SetEmitter(Null, DoorX, DoorY, DoorZ, 16)
 		EntityParent(emit\Owner, d\OBJ)
 		
-		PlaySoundEx(snd_I\OpenDoorFastSFX, Camera, d\FrameOBJ, 10.0, 1)
+		PlaySoundEx(snd_I\OpenDoorFastSFX, Camera, d\FrameOBJ, 10.0, 1.0)
 	EndIf
 	PlaySoundEx(LoadTempSound("SFX\Door\DoorBang.ogg"), Camera, d\OBJ)
 End Function
@@ -4546,7 +4550,7 @@ Function UpdateDecals%()
 							If de\FX <> 1
 								DecalStep = 1
 								me\CurrSpeed = CurveValue(0.0, me\CurrSpeed, Max(100.0 - (Sqr(ActualSize - Dist)) * 15.0, 1.0))
-								me\CrouchState = Max(me\CrouchState, (ActualSize - Dist) / 2.0)
+								me\CrouchState = Max(me\CrouchState, (ActualSize - Dist) * 0.5)
 							Else
 								DustParticleChance = 1
 							EndIf
@@ -6029,10 +6033,12 @@ Function IsVisibleFromRoom(this.Rooms, that.Rooms)
 	Local i%, j%
 	
 	For i = 0 To MaxRoomAdjacents - 1
-		If that\Adjacent[i] <> Null
-			If that\Adjacent[i] = this And IsRoomVisible(that\Adjacent[i]) Then Return(True)
+		Local thatadj.Rooms = that\Adjacent[i]
+		
+		If thatadj <> Null
+			If thatadj = this And IsRoomVisible(thatadj) Then Return(True)
 			For j = 0 To MaxRoomAdjacents - 1
-				If that\Adjacent[i]\Adjacent[j] = this And IsRoomVisible(that\Adjacent[i]\Adjacent[j]) Then Return(True)
+				If thatadj\Adjacent[j] = this And IsRoomVisible(thatadj\Adjacent[j]) Then Return(True)
 			Next
 		EndIf
 	Next
@@ -6067,10 +6073,12 @@ Function IsRoomAdjacentVisible%(this.Rooms, that.Rooms)
 	Local i%, j%
 	
 	For i = 0 To MaxRoomAdjacents - 1
-		If that\Adjacent[i] <> Null
-			If that\Adjacent[i] = this Then Return(True)
+		Local thatadj.Rooms = that\Adjacent[i]
+		
+		If thatadj.Rooms <> Null
+			If thatadj.Rooms = this Then Return(True)
 			For j = 0 To MaxRoomAdjacents - 1
-				If that\Adjacent[i]\Adjacent[j] = this Then Return(True)
+				If thatadj.Rooms\Adjacent[j] = this Then Return(True)
 			Next
 		EndIf
 	Next
@@ -7137,13 +7145,17 @@ Function LoadTerrain%(HeightMap%, yScale# = 0.7, Tex1%, Tex2%, Mask%)
 			RGB = ReadPixelFast(Min(PosX, HeightMapWidth - 1), HeightMapHeight - Min(PosY, HeightMapHeight - 1), HeightMapBuffer)
 			RED = (RGB And $FF0000) Shr 16 ; ~ Separate out the red
 			
-			Local AlphaSum% = ((ReadPixelFast(Max(MaskX - 5.0, 5.0), Max(MaskY - 5.0, 5.0), MaskBuffer) And $FF000000) Shr 24)
+			Local X0% = Max(MaskX - 5.0, 5.0)
+			Local X1% = Min(MaskX + 5.0, MaskWidth - 5.0)
+			Local Y0% = Max(MaskY - 5.0, 5.0)
+			Local Y1% = Min(MaskY + 5.0, MaskHeight - 5.0)
 			
-			AlphaSum += ((ReadPixelFast(Min(MaskX + 5.0, MaskWidth - 5.0), Min(MaskY + 5.0, MaskHeight - 5.0), MaskBuffer) And $FF000000) Shr 24)
-			AlphaSum += ((ReadPixelFast(Max(MaskX - 5.0, 5.0), Min(MaskY + 5.0, MaskHeight - 5.0), MaskBuffer) And $FF000000) Shr 24)
-			AlphaSum += ((ReadPixelFast(Min(MaskX + 5.0, MaskWidth - 5.0), Max(MaskY - 5.0, 5.0), MaskBuffer) And $FF000000) Shr 24)
+			Local P00% = (ReadPixelFast(X0, Y0, MaskBuffer) Shr 24) And $FF
+			Local P11% = (ReadPixelFast(X1, Y1, MaskBuffer) Shr 24) And $FF
+			Local P01% = (ReadPixelFast(X0, Y1, MaskBuffer) Shr 24) And $FF
+			Local P10% = (ReadPixelFast(X1, Y0, MaskBuffer) Shr 24) And $FF
 			
-			Local Alpha# = Sqr((Float(AlphaSum) * 0.25) / 255.0)
+			Local Alpha# = Sqr((Float(P00 + P11 + P01 + P10) * 0.25) / 255.0)
 			
 			Alpha += (((ReadPixelFast(Min(MaskX + 5.0, MaskWidth - 5.0), Min(MaskY + 5.0, MaskHeight - 5.0), MaskBuffer) And $FF000000) Shr 24) / $FF)
 			Alpha += (((ReadPixelFast(Max(MaskX - 5.0, 5.0), Min(MaskY + 5.0, MaskHeight - 5.0), MaskBuffer) And $FF000000) Shr 24) / $FF)

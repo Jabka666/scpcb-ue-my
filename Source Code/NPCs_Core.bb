@@ -1602,11 +1602,8 @@ Function NPCSeesPlayer%(n.NPCs, Dist#, Angle# = 75.0)
 		If Dist2 > (Dist * Dist) Lor n\BlinkTimer <= 0.0
 			Return(0)
 		Else
-			Local Visible% = EntityVisible(n\Collider, me\Collider)
-			Local DeltaYawVal# = Abs(DeltaYaw(n\Collider, me\Collider))
-			
 			; ~ Spots the player if he's either in view or making a loud sound
-			If ((me\SndVolume * me\SndVolume) > Dist2 Lor (DeltaYawVal < Angle)) And Visible
+			If ((me\SndVolume * me\SndVolume) > Dist2 Lor (Abs(DeltaYaw(n\Collider, me\Collider)) < Angle)) And EntityVisible(n\Collider, me\Collider)
 				Return(1)
 			Else
 				Return(0)

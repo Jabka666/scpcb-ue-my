@@ -1113,17 +1113,19 @@ Const SETTING_VERY_FINE% = 2
 
 Function FindNearbyItemForCombine.Items(item.Items, x#, z#)
 	Local it.Items
-	Local Dist# = 185.0 * RoomScale
+	Local Dist# = PowTwo(185.0 * RoomScale)
+	Local ItemX# = EntityX(item\Collider, True)
+	Local ItemZ# = EntityZ(item\Collider, True)
 	
 	For it.Items = Each Items
 		If it <> item And it\Collider <> 0 And (Not it\Picked)
-			Local ItemX# = EntityX(it\Collider, True)
-			Local ItemZ# = EntityZ(it\Collider, True)
+			Local NearItemX# = EntityX(it\Collider, True)
+			Local NearItemZ# = EntityZ(it\Collider, True)
 			
-			If Distance(ItemX, EntityX(item\Collider, True), ItemZ, EntityZ(item\Collider, True)) < Dist
+			If DistanceSquared(NearItemX, ItemX, NearItemZ, ItemZ) < Dist
 				Return(it)
 				Exit
-			ElseIf Distance(ItemX, x, ItemZ, z) < Dist
+			ElseIf DistanceSquared(NearItemX, x, NearItemZ, z) < Dist
 				Return(it)
 				Exit
 			EndIf
