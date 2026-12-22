@@ -60,13 +60,13 @@ Function FillRoom%(r.Rooms)
 			it.Items = CreateItem("S-NAV 300", it_nav, xTemp, r\y + 96.0 * RoomScale, r\z - 224.0 * RoomScale)
 			EntityParent(it\Collider, r\OBJ)
 			
-			it.Items = CreateItem("Playing Card", it_playcard, xTemp, r\y + 288.0 * RoomScale, r\z + 430.0 * RoomScale)
+			it.Items = CreateItem("Playing Card", it_playcard, xTemp, r\y + 268.0 * RoomScale, r\z + 430.0 * RoomScale)
 			EntityParent(it\Collider, r\OBJ)
 			
-			it.Items = CreateRandomBattery(xTemp, r\y + 192.0 * RoomScale, r\z - 260.0 * RoomScale)
+			it.Items = CreateRandomBattery(xTemp, r\y + 172.0 * RoomScale, r\z - 260.0 * RoomScale)
 			EntityParent(it\Collider, r\OBJ)
 			
-			it.Items = CreateItem("Clipboard", it_clipboard, xTemp, r\y + 192.0 * RoomScale, r\z + 110.0 * RoomScale)
+			it.Items = CreateItem("Clipboard", it_clipboard, xTemp, r\y + 172.0 * RoomScale, r\z + 110.0 * RoomScale)
 			; ~ A hacky fix for clipboard's model and icon
 			it\InvImg = it\ItemTemplate\InvImg
 			SetAnimTime(it\OBJ, 0.0)

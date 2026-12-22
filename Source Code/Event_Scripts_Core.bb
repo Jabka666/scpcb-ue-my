@@ -192,10 +192,10 @@ Function UpdateEvent_Room1_Storage%(e.Events)
 				e\EventState2 = Rand(2)
 			EndIf
 		Else
-			Local Scale# = (e\EventState2 - 1.0) * 40.0
+			Local AnimShift# = (e\EventState2 - 1.0) * 40.0
 			
-			AnimateEx(e\room\Objects[2], AnimTime(e\room\Objects[2]), 1.0 + Scale, 40.0 + Scale, 0.8, False)
-			If AnimTime(e\room\Objects[2]) >= 40.0 + Scale
+			AnimateEx(e\room\Objects[2], AnimTime(e\room\Objects[2]), 1.0 + AnimShift, 40.0 + AnimShift, 1.0, False)
+			If AnimTime(e\room\Objects[2]) >= 40.0 + AnimShift
 				SetAnimTime(e\room\Objects[2], 1.0)
 				CreateMsg(GetLocalString("msg", "coinflip_2"))
 				e\EventState2 = 0.0
@@ -7588,32 +7588,32 @@ Function UpdateEvent_Gate_A%(e.Events)
 								For i = 5 To 8
 									e\room\NPC[i]\State = MTF_LOOKING_AT_SOME_TARGET
 								Next
-							
+								
 								e\room\Objects[9] = LoadAnimMesh_Strict("GFX\NPCs\CI.b3d")
-							
-							Local Scale# = 0.55 / MeshWidth(e\room\Objects[9])
-							
-							ScaleEntity(e\room\Objects[9], Scale, Scale, Scale)
-							PositionEntity(e\room\Objects[9], EntityX(e\room\Objects[3], True), EntityY(e\room\Objects[3], True), EntityZ(e\room\Objects[3], True))
-							
-							e\room\Objects[10] = CopyEntity(e\room\Objects[9])
-							PositionEntity(e\room\Objects[10], e\room\x - 3968.0 * RoomScale, EntityY(e\room\Objects[3], True), e\room\z - 1920.0 * RoomScale)
-							
-							e\room\Objects[11] = CopyEntity(e\room\Objects[9])
-							PositionEntity(e\room\Objects[11], e\room\x - 4160.0 * RoomScale, EntityY(e\room\Objects[3], True), e\room\z - 1920.0 * RoomScale)
-							EntityParent(e\room\Objects[11], e\room\Objects[10])
-							
-							e\room\Objects[12] = CopyEntity(e\room\Objects[9])
-							PositionEntity(e\room\Objects[12], e\room\x - 4064.0 * RoomScale, EntityY(e\room\Objects[3], True), e\room\z - 2112.0 * RoomScale)
-							EntityParent(e\room\Objects[12], e\room\Objects[10])
-							
-							e\SoundCHN = PlaySoundEx(LoadTempSound("SFX\Ending\GateA\Bell0.ogg"), Camera, e\room\Objects[9])
-							
-							SetEmitter(Null, EntityX(e\room\Objects[3], True), EntityY(Camera, True), EntityZ(e\room\Objects[3], True), 28)
-							
-							me\CameraShake = 1.0
-							me\LightFlash = 1.0
-							
+								
+								Local Scale# = 0.55 / MeshWidth(e\room\Objects[9])
+								
+								ScaleEntity(e\room\Objects[9], Scale, Scale, Scale)
+								PositionEntity(e\room\Objects[9], EntityX(e\room\Objects[3], True), EntityY(e\room\Objects[3], True), EntityZ(e\room\Objects[3], True))
+								
+								e\room\Objects[10] = CopyEntity(e\room\Objects[9])
+								PositionEntity(e\room\Objects[10], e\room\x - 3968.0 * RoomScale, EntityY(e\room\Objects[3], True), e\room\z - 1920.0 * RoomScale)
+								
+								e\room\Objects[11] = CopyEntity(e\room\Objects[9])
+								PositionEntity(e\room\Objects[11], e\room\x - 4160.0 * RoomScale, EntityY(e\room\Objects[3], True), e\room\z - 1920.0 * RoomScale)
+								EntityParent(e\room\Objects[11], e\room\Objects[10])
+								
+								e\room\Objects[12] = CopyEntity(e\room\Objects[9])
+								PositionEntity(e\room\Objects[12], e\room\x - 4064.0 * RoomScale, EntityY(e\room\Objects[3], True), e\room\z - 2112.0 * RoomScale)
+								EntityParent(e\room\Objects[12], e\room\Objects[10])
+								
+								e\SoundCHN = PlaySoundEx(LoadTempSound("SFX\Ending\GateA\Bell0.ogg"), Camera, e\room\Objects[9])
+								
+								SetEmitter(Null, EntityX(e\room\Objects[3], True), EntityY(Camera, True), EntityZ(e\room\Objects[3], True), 28)
+								
+								me\CameraShake = 1.0
+								me\LightFlash = 1.0
+								
 								e\EventState3 = 2.0
 							EndIf
 						EndIf

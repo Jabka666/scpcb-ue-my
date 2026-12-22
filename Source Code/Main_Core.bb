@@ -654,7 +654,7 @@ Function UpdateGame%()
 		If fps\Factor[0] = 0.0
 			UpdateWorld(0.0, 0.0)
 		Else
-			UpdateWorld(1, 1.0 / TICK_PHYSICS)
+			UpdateWorld(1.0, 1.0 / TICK_PHYSICS)
 		EndIf
 		
 		If KeyHit(1) And me\EndingTimer >= 0.0 And me\SelectedEnding = -1 And me\KillAnimTimer <= 400.0
