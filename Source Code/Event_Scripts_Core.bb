@@ -7358,13 +7358,13 @@ Function UpdateEvent_Gate_A%(e.Events)
 			e\EventState += fps\Factor[0]
 			
 			TargetX = EntityX(e\room\Objects[1], True)
-			TargetY = e\room\y + 11
+			TargetY = e\room\y + 11.0
 			TargetZ = EntityZ(e\room\Objects[1], True)
 			For i = 2 To 4
 				If e\room\NPC[i] <> Null
 					If e\room\NPC[i]\State < 2.0
 						Dist = e\EventState / 10.0 + (120.0 * i)
-						PositionEntity(e\room\NPC[i]\Collider, TargetX + Cos(Dist) * 6000.0 * RoomScale, TargetX, TargetZ + Sin(Dist) * 6000.0 * RoomScale)
+						PositionEntity(e\room\NPC[i]\Collider, TargetX + Cos(Dist) * 6000.0 * RoomScale, TargetY, TargetZ + Sin(Dist) * 6000.0 * RoomScale)
 						RotateEntity(e\room\NPC[i]\Collider, 7.0, Dist, 20.0)
 					EndIf
 				EndIf
