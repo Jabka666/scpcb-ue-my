@@ -2515,8 +2515,6 @@ Function UpdatePauseMenu%()
 							MoveMouse(mo\Viewport_Center_X, mo\Viewport_Center_Y)
 							HidePointer()
 							
-							ResetRender()
-							
 							For amsg.AchievementMsg = Each AchievementMsg
 								Delete(amsg)
 							Next
@@ -2526,11 +2524,11 @@ Function UpdatePauseMenu%()
 							me\DropSpeed = 0.0
 							
 							UpdateWorld(0.0)
-							
 							fps\Factor[0] = 0.0
 							fps\PrevTime = MilliSecs()
 							fps\LoopDelay = fps\PrevTime
 							
+							ResetRender()
 							ResetInput()
 							MenuOpen = False
 							DeleteTextureEntriesFromCache(DeleteMapTextures)
@@ -2573,6 +2571,7 @@ Function UpdatePauseMenu%()
 					If GameSaved
 						If UpdateMenuButton(x, y, 430 * MenuScale, 60 * MenuScale, GetLocalString("menu", "load"), Font_Default_Big)
 							Local DeathMovieName$ = ""
+							
 							If me\KilledBy895
 								DeathMovieName = "895"
 							ElseIf ShouldPlaySpiralMovie()
@@ -2590,23 +2589,22 @@ Function UpdatePauseMenu%()
 							MoveMouse(mo\Viewport_Center_X, mo\Viewport_Center_Y)
 							HidePointer()
 							
-							ResetRender()
-							
 							For amsg.AchievementMsg = Each AchievementMsg
 								Delete(amsg)
 							Next
 							
 							RenderLoading(100)
 							
+							If DeathMovieName <> "" Then PlayDeathMovie(DeathMovieName)
+							
 							me\DropSpeed = 0.0
 							
 							UpdateWorld(0.0)
-							If DeathMovieName <> "" Then PlayDeathMovie(DeathMovieName)
-							
 							fps\Factor[0] = 0.0
 							fps\PrevTime = MilliSecs()
 							fps\LoopDelay = fps\PrevTime
 							
+							ResetRender()
 							ResetInput()
 							MenuOpen = False
 							DeleteTextureEntriesFromCache(DeleteMapTextures)

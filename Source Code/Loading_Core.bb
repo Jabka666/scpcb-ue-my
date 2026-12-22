@@ -3971,10 +3971,6 @@ Function InitNewGame%()
 	
 	HidePointer()
 	
-	ResetRender()
-	UpdateNPCs()
-	UpdateWorld()
-	
 	RenderLoading(95, GetLocalString("loading", "pos"))
 	
 	DeleteTextureEntriesFromCache(DeleteMapTextures)
@@ -3986,10 +3982,13 @@ Function InitNewGame%()
 		PlayIntroMovie()
 	EndIf
 	
+	UpdateWorld()
+	
 	fps\Factor[0] = 0.0
 	fps\PrevTime = MilliSecs()
 	ShouldDeleteGadgets = True
 	
+	ResetRender()
 	ResetInput()
 	
 	CatchErrors("Uncaught: InitNewGame()")
@@ -4090,20 +4089,18 @@ Function InitLoadGame%()
 	
 	HidePointer()
 	
-	ResetRender()
-	UpdateNPCs()
-	UpdateWorld()
-	
 	RenderLoading(95, GetLocalString("loading", "pos"))
 	
 	DeleteTextureEntriesFromCache(DeleteMapTextures)
 	
 	RenderLoading(100)
 	
+	UpdateWorld()
 	fps\Factor[0] = 0.0
 	fps\PrevTime = MilliSecs()
 	ShouldDeleteGadgets = True
 	
+	ResetRender()
 	ResetInput()
 	
 	CatchErrors("Uncaught: InitLoadGame()")
