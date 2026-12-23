@@ -5534,9 +5534,15 @@ Function ResetRender%()
 	UpdateDoors()
 	UpdateDecals()
 	UpdateRooms()
+	If PlayerRoom <> Null
+		If (Not (PlayerRoom\RoomTemplate\RoomID = r_dimension_1499 Lor PlayerRoom\RoomTemplate\RoomID = r_dimension_106 Lor IsInsideForest Lor PlayerRoom\RoomTemplate\RoomID = r_cont1_173_intro Lor IsPlayerOutsideFacility()))
+			UpdateRoomAdjacency()
+		EndIf
+	EndIf
 	For it.Items = Each Items
 		it\DropSpeed = 0.0
 		it\RaycastTimer = 15.0
+		it\room = Null
 	Next
 	UpdateItems()
 	For n.NPCs = Each NPCs

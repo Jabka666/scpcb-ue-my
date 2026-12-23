@@ -374,7 +374,7 @@ Type Items
 	Field ExplodeTimer#
 	Field RaycastTimer#
 	Field ImpactTimeout%
-	Field InFacility%
+	Field room.Rooms
 End Type
 
 Dim Inventory.Items(0)
@@ -615,7 +615,7 @@ End Function
 Function UpdateItems%()
 	CatchErrors("UpdateItems()")
 	
-	Local i.Items
+	Local i.Items, r.Rooms
 	Local HideDist# = 225.0
 	Local TargetHUDOpacity# = 1.0
 	
@@ -623,15 +623,22 @@ Function UpdateItems%()
 	If opttimer\ItemsTimer <= 0.0
 		For i.Items = Each Items
 			If (Not i\Picked)
-				i\InFacility = IsInFacility(EntityY(i\Collider))
+				i\room = Null
+				For r.Rooms = Each Rooms
+					If IsEntityInRoom(r, i\Collider, False)
+						i\room = r
+						Exit
+					EndIf
+				Next
+				
 				i\Dist = EntityDistanceSquared(Camera, i\Collider)
-				If i\Dist < HideDist And i\InFacility = InFacility
+				
+				If ((i\room = Null And i\Dist < HideDist) Lor (i\room <> Null And (Not EntityHidden(i\room\OBJ))))
 					If EntityHidden(i\Collider)
 						EntityActivate(i\Collider, False)
 						EntityFreeze(i\Collider, True)
 						i\RaycastTimer = 35.0
 						ShowEntity(i\Collider)
-						MoveEntity(i\Collider, 0.0, 0.015, 0.0)
 					EndIf
 					i\Nearby = True
 				Else
@@ -645,6 +652,7 @@ Function UpdateItems%()
 				EndIf
 			Else
 				i\Nearby = False
+				i\room = Null
 			EndIf
 		Next
 		opttimer\ItemsTimer = 35.0
@@ -654,8 +662,26 @@ Function UpdateItems%()
 	For i.Items = Each Items
 		i\Dropped = 0
 		If i\Nearby And (Not i\Picked)
+			If i\room <> Null And EntityHidden(i\room\OBJ)
+				EntityActivate(i\Collider, False)
+				EntityFreeze(i\Collider, True)
+				i\RaycastTimer = 35.0
+			EndIf
+			
+			If (i\room = Null And i\Dist < HideDist) Lor (i\room <> Null And IsVisibleFromRoom(i\room, PlayerRoom))
+				If EntityHidden(i\OBJ)
+					ShowEntity(i\OBJ)
+					If i\OBJ2 <> 0 Then ShowEntity(i\OBJ2)
+				EndIf
+			Else
+				If (Not EntityHidden(i\OBJ))
+					HideEntity(i\OBJ)
+					If i\OBJ2 <> 0 Then HideEntity(i\OBJ2)
+				EndIf
+			EndIf
+			
 			If i\Dist < 1.44
-				If EntityInView(i\OBJ, Camera)
+				If EntityInView(i\OBJ, Camera) And (Not EntityHidden(i\OBJ))
 					If opt\DirectSight
 						TargetHUDOpacity = 0.0
 						EntityPickMode(i\Collider, True)
@@ -670,7 +696,7 @@ Function UpdateItems%()
 			If i\RaycastTimer > 0.0
 				i\RaycastTimer = i\RaycastTimer - fps\Factor[0]
 				If i\RaycastTimer <= 0.0 And EntityIsFreezed(i\Collider)
-					If LinePick(EntityX(i\Collider, True), EntityY(i\Collider, True), EntityZ(i\Collider, True), 0.0, -10.0, 0.0)
+					If LinePick(EntityX(i\Collider, True), EntityY(i\Collider, True) + 0.02, EntityZ(i\Collider, True), 0.0, -10.0, 0.0)
 						; ~ Allow item to fall
 						EntityActivate(i\Collider, True)
 						EntityFreeze(i\Collider, False)
@@ -679,6 +705,7 @@ Function UpdateItems%()
 						EntityActivate(i\Collider, False)
 						EntityFreeze(i\Collider, True)
 					EndIf
+					i\RaycastTimer = 35.0
 				EndIf
 			EndIf
 			
@@ -928,6 +955,7 @@ Function DropItem%(item.Items, PlayDropSound% = True, Inv% = True)
 	item\Dropped = 1
 	item\Picked = False
 	item\Nearby = True
+	item\room = Null
 	
 	If Inv	
 		Select item\ItemTemplate\ID
