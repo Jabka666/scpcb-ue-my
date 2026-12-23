@@ -797,6 +797,7 @@ Function RenderGame%()
 	
 	If (Not (MenuOpen Lor ConsoleOpen Lor me\EndingTimer < 0.0))
 		If (Not (PlayerRoom\RoomTemplate\RoomID = r_dimension_1499 Lor PlayerRoom\RoomTemplate\RoomID = r_dimension_106 Lor IsInsideForest Lor PlayerRoom\RoomTemplate\RoomID = r_cont1_173_intro Lor IsPlayerOutsideFacility())) Then UpdateRoomAdjacency()
+		UpdateRoomsVisibilityFromPlayer()
 	EndIf
 	
 	RenderTween = Max(0.0, 1.0 + (fps\Accumulator / TICK_DURATION))
@@ -4196,16 +4197,23 @@ Function RenderNVG%()
 			TextEx(mo\Viewport_Center_X, 100 * MenuScale, Max(FloatToString(wi\NVGTimer / 90.0, 1), 0.0), True)
 			TextEx(mo\Viewport_Center_X, 140 * MenuScale, Trim(Right(RefreshHint, Len(RefreshHint) - InstrRefreshHint - 1)), True)
 			
+			Local PlayerX# = EntityX(me\Collider, True)
+			Local PlayerY# = EntityY(me\Collider, True)
+			Local PlayerZ# = EntityZ(me\Collider, True)
+			
 			For np.NPCs = Each NPCs
-				If np\HideFromNVG Then Continue
-				Dist = DistanceSquared(EntityX(me\Collider, True), np\NVGX, EntityY(me\Collider, True), np\NVGY, EntityZ(me\Collider, True), np\NVGZ)
+				If np\HideFromNVG Lor np\Idle = 1 Then Continue
+				
+				Dist = DistanceSquared(PlayerX, np\NVGX, PlayerY, np\NVGY, PlayerZ, np\NVGZ)
 				If Dist < 400.0 ; ~ Don't draw text if the NPC is too far away
-					CameraProject(Camera, np\NVGX, np\NVGY + 0.5, np\NVGZ)
-					
-					ProjX = ProjectedX() : ProjY = ProjectedY()
-					
-					TextEx(ProjX, ProjY, np\NVGName, True, True)
-					TextEx(ProjX, ProjY - (25 * MenuScale), FloatToString(Sqr(Dist), 1) + " m", True, True)
+					If EntityInView(np\Collider, Camera)
+						CameraProject(Camera, np\NVGX, np\NVGY + 0.5, np\NVGZ)
+						
+						ProjX = ProjectedX() : ProjY = ProjectedY()
+						
+						TextEx(ProjX, ProjY, np\NVGName, True, True)
+						TextEx(ProjX, ProjY - (25 * MenuScale), FloatToString(Sqr(Dist), 1) + " m", True, True)
+					EndIf
 				EndIf
 			Next
 			
@@ -4690,27 +4698,27 @@ Function UpdateGUI%()
 		If mo\MouseHit1 Then mo\DoubleClickSlot = IsMouseOn
 		
 		If SelectedItem <> Null
-			Local SecondInvItem.Items = Null
-			
-			For z = 0 To MaxItemAmount - 1
-				If Inventory(z) <> Null
-					If Inventory(z)\InvSlots > 0
-						Local FoundSecondInv% = False
-						Local sz%
-						
-						For sz = 0 To Inventory(z)\InvSlots - 1
-							If Inventory(z)\SecondInv[sz] = SelectedItem
-								SecondInvItem = Inventory(z)
-								FoundSecondInv = True
-								Exit
-							EndIf
-						Next
-						If FoundSecondInv Then Exit
-					EndIf
-				EndIf
-			Next
-			
 			If (Not mo\MouseDown1) Lor mo\MouseHit2
+				Local SecondInvItem.Items = Null
+				
+				For z = 0 To MaxItemAmount - 1
+					If Inventory(z) <> Null
+						If Inventory(z)\InvSlots > 0
+							Local FoundSecondInv% = False
+							Local sz%
+							
+							For sz = 0 To Inventory(z)\InvSlots - 1
+								If Inventory(z)\SecondInv[sz] = SelectedItem
+									SecondInvItem = Inventory(z)
+									FoundSecondInv = True
+									Exit
+								EndIf
+							Next
+							If FoundSecondInv Then Exit
+						EndIf
+					EndIf
+				Next
+				
 				If MouseSlot = 66
 					Local ShouldPreventDropping%
 					

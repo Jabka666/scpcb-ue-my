@@ -170,7 +170,7 @@ Function UpdateProps%()
 			Local HourAngle# = ((Hours Mod 12) + Minutes / 60.0) * 30.0
 			
 			For pw.PropWatches = Each PropWatches
-				If pw\room = PlayerRoom Lor pw\room\Dist < 6.0
+				If pw\room <> Null And pw\room\VisibleFromPlayer And pw\room\Dist < 6.0
 					RotateEntity(pw\SecondsArrow, 0.0, -SecondsAngle, 0.0)
 					RotateEntity(pw\MinutesArrow, 0.0, -MinuteAngle, 0.0)
 					RotateEntity(pw\HoursArrow, 0.0, -HourAngle, 0.0)
@@ -184,7 +184,7 @@ Function UpdateProps%()
 		Local ShakeValue# = Sin(MilliSec) * Min(5.0 * me\BigCameraShake, 15.0)
 		
 		For pl.PropLamps = Each PropLamps
-			If pl\room = PlayerRoom Lor pl\room\Dist < 10.0 Then RotateEntity(pl\OBJ, ShakeValue, EntityYaw(pl\OBJ, True), EntityRoll(pl\OBJ, True), True)
+			If pl\room <> Null And pl\room\VisibleFromPlayer And pl\room\Dist < 10.0 Then RotateEntity(pl\OBJ, ShakeValue, EntityYaw(pl\OBJ, True), EntityRoll(pl\OBJ, True), True)
 		Next
 	EndIf
 	
@@ -351,15 +351,23 @@ End Function
 Function UpdateAlarmLights%()
 	Local al.AlarmLamp
 	
+	If SecondaryLightOn <= 0.1
+		For al.AlarmLamp = Each AlarmLamp
+			If (Not EntityHidden(al\ConeOBJ)) Then HideEntity(al\ConeOBJ)
+			If (Not EntityHidden(al\ConeOBJ2)) Then HideEntity(al\ConeOBJ2)
+		Next
+		Return
+	EndIf
+	
 	For al.AlarmLamp = Each AlarmLamp
-		If SecondaryLightOn > 0.1 And (al\room = PlayerRoom Lor al\room\Dist < 6.0)
+		If al\room <> Null And al\room\VisibleFromPlayer
 			Local Dist# = EntityDistanceSquared(Camera, al\OBJ)
 			Local MaxDist# = (LightRenderDistance + (al\Range * al\Range)) * LightVolume
 			
 			If Dist < MaxDist
 				If EntityHidden(al\ConeOBJ) Then ShowEntity(al\ConeOBJ)
 				If EntityHidden(al\ConeOBJ2) Then ShowEntity(al\ConeOBJ2)
-				TurnEntity(al\OBJ, al\MoveSpeed, 0.0, 0.0)
+				TurnEntity(al\OBJ, al\MoveSpeed * fps\Factor[0], 0.0, 0.0)
 			Else
 				If (Not EntityHidden(al\ConeOBJ)) Then HideEntity(al\ConeOBJ)
 				If (Not EntityHidden(al\ConeOBJ2)) Then HideEntity(al\ConeOBJ2)
@@ -370,6 +378,7 @@ Function UpdateAlarmLights%()
 		EndIf
 	Next
 End Function
+
 
 Function RemoveAlarmLamp%(al.AlarmLamp)
 	FreeEntity(al\ConeOBJ) : al\ConeOBJ = 0
@@ -435,7 +444,7 @@ Function UpdateLightVolume%()
 			
 			Delete Each LightPool
 			For l.Lights = Each Lights
-				If ((l\room <> Null And IsVisibleFromRoom(l\room, PlayerRoom)) Lor (l\room = Null))
+				If (l\room = Null Lor l\room\VisibleFromPlayer)
 					Local Dist# = EntityDistanceSquared(Camera, l\OBJ)
 					
 					If Dist < HideDist + (l\Range * l\Range) Then TempLightVolume = Max((TempLightVolume + (l\Intensity * l\Intensity) * ((fog\HideDistance - Sqr(Dist)) / fog\HideDistance)) / 4.5, 1.0)
@@ -2457,6 +2466,7 @@ Type Rooms
 	Field RoomElevators.Elevators[MaxRoomElevators]
 	Field Adjacent.Rooms[MaxRoomAdjacents]
 	Field AdjDoor.Doors[MaxRoomAdjacents]
+	Field VisibleFromPlayer%
 	Field Textures%[MaxRoomTextures]
 	Field MaxWayPointY#
 	Field MinX#, MinY#, MinZ#
@@ -4486,7 +4496,7 @@ Function UpdateDecals%()
 				Continue
 			EndIf
 			
-			If EntityDistanceSquared(de\OBJ, me\Collider) < HideDist And IsVisibleFromRoom(de\room, PlayerRoom)
+			If EntityDistanceSquared(de\OBJ, me\Collider) < HideDist And (de\room = Null Lor de\room\VisibleFromPlayer)
 				If EntityHidden(de\OBJ) Then ShowEntity(de\OBJ)
 			ElseIf (Not EntityHidden(de\OBJ))
 				HideEntity(de\OBJ)
@@ -4690,7 +4700,13 @@ Function UpdateSecurityCams%()
 	Local DoVisibilityCheck% = ((MilliSec Mod 100) < 20)
 	
 	For sc.SecurityCams = Each SecurityCams
-		Local Close% = (sc\room\Dist < 6.0 Lor PlayerRoom = sc\room)
+		Local Close% = False
+		
+		If sc\room <> Null
+			Close = sc\room\VisibleFromPlayer
+		Else
+			Close = (EntityDistanceSquared(me\Collider, sc\CameraOBJ) < 36.0)
+		EndIf
 		
 		If Close Lor sc = sc_I\CoffinCam
 			If sc\FollowPlayer
@@ -4864,7 +4880,12 @@ Function RenderSecurityCams%()
 	Local HideDist# = PowTwo(Min(fog\HideDistance, fog\FarDist * LightVolume * CameraRangeScale))
 	
 	For sc.SecurityCams = Each SecurityCams
-		Local Close% = (sc\room\Dist < 6.0 Lor PlayerRoom = sc\room)
+		Local Close% = False
+		If sc\room <> Null
+			Close = sc\room\VisibleFromPlayer
+		Else
+			Close = (EntityDistanceSquared(me\Collider, sc\CameraOBJ) < 36.0)
+		EndIf
 		
 		If Close
 			If sc\Screen
@@ -4901,20 +4922,6 @@ Function RenderSecurityCams%()
 	CatchErrors("Uncaught: RenderSecurityCams()")
 End Function
 
-Function RemoveSecurityCam%(sc.SecurityCams)
-	StopChannel(sc\SoundCHN) : sc\SoundCHN = 0
-	If sc\Pvt <> 0 Then FreeEntity(sc\Pvt) : sc\Pvt = 0
-	FreeEntity(sc\CameraOBJ) : sc\CameraOBJ = 0
-	FreeEntity(sc\BaseOBJ) : sc\BaseOBJ = 0
-	If sc\Screen
-		FreeEntity(sc\MonitorOBJ) : sc\MonitorOBJ = 0
-		FreeEntity(sc\ScrOverlay) : sc\ScrOverlay = 0
-		FreeEntity(sc\ScrOBJ) : sc\ScrOBJ = 0
-		FreeEntity(sc\Cam) : sc\Cam = 0
-	EndIf
-	Delete(sc)
-End Function
-
 Function UpdateMonitorSaving%()
 	If SelectedDifficulty\SaveType <> DIFFICULTY_SAVE_TYPE_SAVE_ON_SCREENS Lor InvOpen Lor I_294\Using Lor OtherOpen <> Null Lor d_I\SelectedDoor <> Null Lor SelectedScreen <> Null Lor me\Terminated Lor SecondaryLightOn <= 0.1 Then Return
 	If SecondaryLightOn <= 0.1 Then Return
@@ -4923,7 +4930,12 @@ Function UpdateMonitorSaving%()
 	
 	For sc.SecurityCams = Each SecurityCams
 		If sc\AllowSaving And sc\Screen
-			Local Close% = (sc\room\Dist < 6.0 Lor PlayerRoom = sc\room)
+			Local Close% = False
+			If sc\room <> Null
+				Close = sc\room\VisibleFromPlayer
+			Else
+				Close = (EntityDistanceSquared(me\Collider, sc\CameraOBJ) < 36.0)
+			EndIf
 			
 			If Close
 				If sc\InSight And EntityDistanceSquared(sc\ScrOBJ, Camera) < 1.0 And GrabbedEntity = 0 And d_I\ClosestButton = 0
@@ -4948,6 +4960,20 @@ Function UpdateMonitorSaving%()
 			EndIf
 		EndIf
 	Next
+End Function
+
+Function RemoveSecurityCam%(sc.SecurityCams)
+	StopChannel(sc\SoundCHN) : sc\SoundCHN = 0
+	If sc\Pvt <> 0 Then FreeEntity(sc\Pvt) : sc\Pvt = 0
+	FreeEntity(sc\CameraOBJ) : sc\CameraOBJ = 0
+	FreeEntity(sc\BaseOBJ) : sc\BaseOBJ = 0
+	If sc\Screen
+		FreeEntity(sc\MonitorOBJ) : sc\MonitorOBJ = 0
+		FreeEntity(sc\ScrOverlay) : sc\ScrOverlay = 0
+		FreeEntity(sc\ScrOBJ) : sc\ScrOBJ = 0
+		FreeEntity(sc\Cam) : sc\Cam = 0
+	EndIf
+	Delete(sc)
 End Function
 
 Function UpdateCheckpointMonitors%()
@@ -5177,7 +5203,7 @@ Function UpdateScreens%()
 	EndIf
 	
 	For s.Screens = Each Screens
-		If s\room = PlayerRoom Lor s\room\Dist < 6.0
+		If s\room = Null Lor s\room\VisibleFromPlayer
 			If SecondaryLightOn > 0.1
 				If s\Nearby
 					Select s\ScreenEventID
@@ -5539,6 +5565,7 @@ Function ResetRender%()
 			UpdateRoomAdjacency()
 		EndIf
 	EndIf
+	UpdateRoomsVisibilityFromPlayer()
 	For it.Items = Each Items
 		it\DropSpeed = 0.0
 		it\RaycastTimer = 15.0
@@ -5914,6 +5941,18 @@ End Function
 Global AdjList.Rooms[16]
 Global VisibleRooms.Rooms[8]
 Global VisibleCount% = 0
+
+Function UpdateRoomsVisibilityFromPlayer%()
+	Local r.Rooms
+	
+	For r.Rooms = Each Rooms
+		If EntityHidden(r\OBJ)
+			r\VisibleFromPlayer = False
+		Else
+			r\VisibleFromPlayer = IsVisibleFromRoom(r, PlayerRoom)
+		EndIf
+	Next
+End Function
 
 Function UpdateRoomAdjacency%()
 	If InFacility <> NullFloor Then Return

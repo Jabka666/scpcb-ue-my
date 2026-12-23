@@ -976,6 +976,8 @@ Function UpdateNPCs%()
 	
 	Local n.NPCs
 	Local GravitySpeed# = 0.005 * fps\Factor[0]
+	Local PlayerX# = EntityX(me\Collider)
+	Local PlayerZ# = EntityZ(me\Collider)
 	
 	For n.NPCs = Each NPCs
 		; ~ A variable to determine if the NPC is in the facility or not
@@ -1090,7 +1092,35 @@ Function UpdateNPCs%()
 		
 		UpdateNPCIsDeadParameter(n)
 		
-		n\Nearby = (DistanceSquared(EntityX(me\Collider), EntityX(n\Collider), EntityZ(me\Collider), EntityZ(n\Collider)) < 225.0)
+		n\Nearby = (DistanceSquared(PlayerX, EntityX(n\Collider), PlayerZ, EntityZ(n\Collider)) < 225.0)
+		
+		If n\InFacility = NullFloor
+			If n\CurrentRoom = Null Lor (Not IsInsideBox(n\Collider, n\CurrentRoom\BoundingBox)) Then n\CurrentRoom = FindEntityRoom(n\Collider)
+			
+			Select n\NPCType
+				Case NPCType106, NPCType372, NPCType513_1, NPCType966, NPCType860_2, NPCType1499_1, NPCTypeApache, NPCType457
+					;[Block]
+					; ~ Skip
+					;[End Block]
+				Default
+					;[Block]
+					If n\CurrentRoom <> Null And n\Idle = 0 And (Not (n\IsDead = NPC_IS_DEAD_DONE And (n\NPCType = NPCType035_Tentacle Lor n\NPCType = NPCType1048_A Lor n\NPCType = NPCTypeCockroach)))
+						If n\CurrentRoom\VisibleFromPlayer
+							If EntityHidden(n\OBJ)
+								ShowEntity(n\OBJ)
+								If n\NPCType = NPCType173 And n\OBJ2 <> 0 Then ShowEntity(n\OBJ2)
+							EndIf
+						Else
+							If (Not EntityHidden(n\OBJ))
+								HideEntity(n\OBJ)
+								If n\NPCType = NPCType173 And n\OBJ2 <> 0 Then HideEntity(n\OBJ2)
+							EndIf
+						EndIf
+					EndIf
+					;[End Block]
+			End Select
+		EndIf
+		
 		If n\IsDead = NPC_IS_NOT_DEAD Lor n\GravityUpdateTimer > 0.0
 			; ~ NPCs can fall
 			If n\Nearby Lor n\InFacility = FloorOther Lor n\InFacility = Floor1499
@@ -1115,7 +1145,6 @@ Function UpdateNPCs%()
 							Local UpdateGravity% = False
 							
 							If n\InFacility = NullFloor
-								n\CurrentRoom = FindEntityRoom(n\Collider)
 								If n\CurrentRoom <> Null
 									If n\CurrentRoom = PlayerRoom Lor IsRoomAdjacent(n\CurrentRoom, PlayerRoom) Then UpdateGravity = True
 									If (Not UpdateGravity)
@@ -1426,16 +1455,13 @@ Function FindPath%(n.NPCs, x#, y#, z#)
 	
 	ErasePath(n)
 	
-	Local StartPivot% = CreatePivot()
-	
-	PositionEntity(StartPivot, EntityX(n\Collider, True), EntityY(n\Collider, True), EntityZ(n\Collider, True), True)
-	
-	Local EndPivot% = CreatePivot()
-	
-	PositionEntity(EndPivot, x, y, z, True)
+	Local StartX# = EntityX(n\Collider, True)
+	Local StartY# = EntityY(n\Collider, True)
+	Local StartZ# = EntityZ(n\Collider, True)
 	
 	Local StartDist# = 350.0
 	Local EndDist# = 400.0
+	Local Pvt% = GetDummyPivot(StartX, StartY, StartZ, True)
 	
 	; ~ Reset waypoint search data and find nearest start/end waypoints
 	For w.WayPoints = Each WayPoints
@@ -1445,25 +1471,26 @@ Function FindPath%(n.NPCs, x#, y#, z#)
 		w\Hcost = 0.0
 		w\parent = Null
 		
-		Dist = EntityDistanceSquared(w\OBJ, StartPivot)
+		Local WaypointX# = EntityX(w\OBJ, True)
+		Local WaypointY# = EntityY(w\OBJ, True)
+		Local WaypointZ# = EntityZ(w\OBJ, True)
+		
+		Dist = DistanceSquared(WaypointX, StartX, WaypointY, StartY, WaypointZ, StartZ)
 		If Dist < StartDist
 			; ~ Prefer waypoints that are visible
-			If (Not EntityVisible(w\OBJ, StartPivot)) Then Dist *= 3.0
+			If (Not EntityVisible(w\OBJ, Pvt)) Then Dist *= 3.0
 			If Dist < StartDist
 				StartDist = Dist
 				StartPoint = w
 			EndIf
 		EndIf
 		
-		Dist = EntityDistanceSquared(w\OBJ, EndPivot)
+		Dist = DistanceSquared(WaypointX, x, WaypointY, y, WaypointZ, z)
 		If Dist < EndDist
 			EndDist = Dist
 			EndPoint = w
 		EndIf
 	Next
-	
-	FreeEntity(StartPivot) : StartPivot = 0
-	FreeEntity(EndPivot) : EndPivot = 0
 	
 	If StartPoint = Null Lor EndPoint = Null Then Return(PATH_STATUS_NOT_FOUND)
 	
@@ -1474,9 +1501,12 @@ Function FindPath%(n.NPCs, x#, y#, z#)
 		Return(PATH_STATUS_FOUND)
 	EndIf
 	
+	Local EndX# = EntityX(EndPoint\OBJ, True)
+	Local EndZ# = EntityZ(EndPoint\OBJ, True)
+	
 	StartPoint\State = WAYPOINT_IN_LIST
 	StartPoint\Gcost = 0.0
-	StartPoint\Hcost = Distance(EntityX(StartPoint\OBJ, True), EntityX(EndPoint\OBJ, True), EntityZ(StartPoint\OBJ, True), EntityZ(EndPoint\OBJ, True))
+	StartPoint\Hcost = Distance(EntityX(StartPoint\OBJ, True), EndX, EntityZ(StartPoint\OBJ, True), EndZ)
 	StartPoint\Fcost = StartPoint\Hcost
 	StartPoint\parent = Null
 	
@@ -1506,7 +1536,7 @@ Function FindPath%(n.NPCs, x#, y#, z#)
 			Local neighbor.WayPoints = Smallest\connected[i]
 			
 			If neighbor <> Null And neighbor\State < WAYPOINT_VISITED
-				Local GcostEx# = Smallest\Gcost + Smallest\Dist[i] + (0.5 * (n\NPCType = NPCTypeMTF And Smallest\connected[i]\door = Null))
+				Local GcostEx# = Smallest\Gcost + Smallest\Dist[i] + (0.5 * (n\NPCType = NPCTypeMTF And neighbor\door = Null))
 				
 				If neighbor\State = WAYPOINT_IN_LIST
 					; ~ Found a better route to this waypoint
@@ -1517,7 +1547,7 @@ Function FindPath%(n.NPCs, x#, y#, z#)
 					EndIf
 				Else
 					neighbor\Gcost = GcostEx
-					neighbor\Hcost = Distance(EntityX(neighbor\OBJ, True), EntityX(EndPoint\OBJ, True), EntityZ(neighbor\OBJ, True), EntityZ(EndPoint\OBJ, True))
+					neighbor\Hcost = Distance(EntityX(neighbor\OBJ, True), EndX, EntityZ(neighbor\OBJ, True), EndZ)
 					neighbor\Fcost = neighbor\Gcost + neighbor\Hcost
 					neighbor\parent = Smallest
 					neighbor\State = WAYPOINT_IN_LIST
@@ -1564,7 +1594,6 @@ Function ErasePath%(n.NPCs)
 	
 	n\PathStatus = PATH_STATUS_NO_SEARCH
 	n\PathLocation = 0
-	; ~ TODO: CHECK IF THIS NEEDED
 	For i = 0 To MaxPathLocations - 1
 		n\Path[i] = Null
 	Next
@@ -2151,8 +2180,8 @@ End Function
 Function SetNPCFrame%(n.NPCs, Frame#)
 	If IsEqual(n\Frame, Frame, 0.001) Then Return
 	
-	SetAnimTime(n\OBJ, Frame)
 	n\Frame = Frame
+	If (Not EntityHidden(n\OBJ)) Then SetAnimTime(n\OBJ, Frame)
 End Function
 
 Function AnimateNPC%(n.NPCs, FirstFrame#, LastFrame#, Speed#, Loop% = True)

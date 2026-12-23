@@ -388,7 +388,7 @@ Global OtherOpen.Items = Null
 Function CreateItem.Items(Name$, ID%, x#, y#, z#, R% = 0, G% = 0, B% = 0, Alpha# = 1.0, InvSlots% = 0)
 	CatchErrors("CreateItem.Items(" + Name + ", " + ID + ", " + x + ", " + y + ", " + z + ", " + R + ", " + G + ", " + B + ", " + Alpha + ", " + InvSlots + ")")
 	
-	Local i.Items
+	Local i.Items, room.Rooms
 	Local HideDist# = 64.0
 	
 	Name = Lower(Name)
@@ -527,6 +527,13 @@ Function CreateItem.Items(Name$, ID%, x#, y#, z#, R% = 0, G% = 0, B% = 0, Alpha#
 	i\ID = LastItemID + 1
 	LastItemID = i\ID
 	
+	For room.Rooms = Each Rooms
+		If IsEntityInRoom(room, i\Collider, False)
+			i\room = room
+			Exit
+		EndIf
+	Next
+	
 	CatchErrors("Uncaught: CreateItem.Items(" + Name + ", " + ID + ", " + x + ", " + y + ", " + z + ", " + R + ", " + G + ", " + B + ", " + Alpha + ", " + InvSlots + ")")
 	
 	Return(i)
@@ -659,6 +666,9 @@ Function UpdateItems%()
 	EndIf
 	
 	ClosestItem = Null
+	
+	Local BestItemDist# = 1.44
+	
 	For i.Items = Each Items
 		i\Dropped = 0
 		If i\Nearby And (Not i\Picked)
@@ -668,7 +678,7 @@ Function UpdateItems%()
 				i\RaycastTimer = 35.0
 			EndIf
 			
-			If (i\room = Null And i\Dist < HideDist) Lor (i\room <> Null And IsVisibleFromRoom(i\room, PlayerRoom))
+			If (i\room = Null And i\Dist < HideDist) Lor (i\room <> Null And i\room\VisibleFromPlayer)
 				If EntityHidden(i\OBJ)
 					ShowEntity(i\OBJ)
 					If i\OBJ2 <> 0 Then ShowEntity(i\OBJ2)
@@ -680,15 +690,22 @@ Function UpdateItems%()
 				EndIf
 			EndIf
 			
-			If i\Dist < 1.44
-				If EntityInView(i\OBJ, Camera) And (Not EntityHidden(i\OBJ))
+			
+			If i\Dist < BestItemDist
+				If (Not EntityHidden(i\OBJ)) And EntityInView(i\OBJ, Camera)
 					If opt\DirectSight
 						TargetHUDOpacity = 0.0
 						EntityPickMode(i\Collider, True)
-						If EntityPick(Camera, 1.0) = i\Collider Then ClosestItem = i
+						If EntityPick(Camera, 1.0) = i\Collider
+							ClosestItem = i
+							BestItemDist = i\Dist
+						EndIf
 						EntityPickMode(i\Collider, False)
 					Else
-						If EntityVisible(GetDummyPivot(EntityX(i\Collider, True), EntityY(i\Collider, True) + 0.05, EntityZ(i\Collider, True), True), Camera) Then ClosestItem = i
+						If EntityVisible(GetDummyPivot(EntityX(i\Collider, True), EntityY(i\Collider, True) + 0.05, EntityZ(i\Collider, True), True), Camera)
+							ClosestItem = i
+							BestItemDist = i\Dist
+						EndIf
 					EndIf
 				EndIf
 			EndIf
@@ -777,12 +794,16 @@ End Function
 Function UpdateNearbyItems%(it.Items)
 	Local nearby.Items
 	
-    For nearby.Items = Each Items
-        If nearby <> it And (Not nearby\Picked) And EntityDistanceSquared(it\Collider, nearby\Collider) < 3.0
-			EntityActivate(nearby\Collider, True)
-			nearby\RaycastTimer = 0.0
-        EndIf
-    Next
+	For nearby.Items = Each Items
+		If nearby <> it And (Not nearby\Picked) And nearby\Nearby
+			If nearby\room = Null Lor (Not EntityHidden(nearby\room\OBJ))
+				If EntityDistanceSquared(it\Collider, nearby\Collider) < 2.25
+					EntityFreeze(nearby\Collider, True)
+					nearby\RaycastTimer = 5.0
+				EndIf
+			EndIf
+		EndIf
+	Next
 End Function
 
 Function PickItem%(item.Items, PlayPickUpSound% = True)

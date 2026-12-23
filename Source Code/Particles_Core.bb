@@ -36,6 +36,7 @@ Type Emitter
 	Field State%
 	Field SoundCHN%
 	Field LoopTimer#
+	Field ActiveParticles%
 End Type
 
 Type Particle
@@ -359,29 +360,29 @@ Function UpdateParticles_Devil()
 	OverlayBurnAlpha = CurveValue(0.0, OverlayBurnAlpha, 30.0)
 	For emit.Emitter = Each Emitter
 		emit\Dist = EntityDistanceSquared(emit\Owner, me\Collider)
-		ClearSurface(emit\Surf)
 		If emit\MaxTime > -1
 			emit\Age = emit\Age + 1
 			If emit\Age > emit\MaxTime Then emit\Del = True
 		EndIf
-		If fps\Factor[0] > 0.0 And (IsVisibleFromRoom(emit\room, PlayerRoom) And emit\Dist < HideDist)
+		
+		Local EmitVisible% = (emit\Dist < HideDist And (emit\room = Null Lor emit\room\VisibleFromPlayer))
+		
+		If EmitVisible Lor emit\ActiveParticles > 0
+			ClearSurface(emit\Surf)
+		EndIf
+		
+		If fps\Factor[0] > 0.0 And EmitVisible
 			Local OwnerX# = EntityX(emit\Owner, True)
 			Local OwnerY# = EntityY(emit\Owner, True)
 			Local OwnerZ# = EntityZ(emit\Owner, True)
 			
-			If emit\tmp\MaxParticles > -1
-				Local ParticlesAmount% = 0
-				
-				For p.Particle = Each Particle
-					If p\emitter = emit Then ParticlesAmount += 1
-				Next
-			EndIf
 			emit\LoopAmount = (emit\LoopAmount + 1) Mod emit\tmp\Interval
 			If emit\LoopAmount = 0 And (Not emit\Del) And emit\LoopTimer <= 0.0
 				For i = 1 To emit\tmp\ParticlesPerInterval
-					If (emit\tmp\MaxParticles > -1 And ParticlesAmount < emit\tmp\MaxParticles) Lor emit\tmp\MaxParticles = -1
+					If (emit\tmp\MaxParticles > -1 And emit\ActiveParticles < emit\tmp\MaxParticles) Lor emit\tmp\MaxParticles = -1
 						p.Particle = New Particle
 						p\emitter = emit
+						emit\ActiveParticles += 1
 						p\MaxTime = Rand(emit\tmp\MinTime, emit\tmp\MaxTime)
 						p\x = OwnerX + Rnd(emit\tmp\MinOX, emit\tmp\MaxOX)
 						p\y = OwnerY + Rnd(emit\tmp\MinOY, emit\tmp\MaxOY)
@@ -414,7 +415,7 @@ Function UpdateParticles_Devil()
 					If (Not InSmoke)
 						If wi\GasMask = 0 And wi\HazmatSuit = 0
 							If DistanceSquared(EntityX(Camera, True), OwnerX, EntityZ(Camera, True), OwnerZ) < 0.64 + (EntityVisible(emit\Owner, Camera) * 1.92)
-								If IsEqual(EntityY(Camera, True), EntityY(emit\Owner, True), 5.0) Then InSmoke = True
+								If IsEqual(EntityY(Camera, True), OwnerY, 5.0) Then InSmoke = True
 							EndIf
 						EndIf
 					EndIf
@@ -451,7 +452,7 @@ Function UpdateParticles_Devil()
 				Case 6
 					;[Block]
 					emit\SoundCHN = LoopSoundEx(snd_I\HissSFX[2], emit\SoundCHN, Camera, emit\Owner)
-					If DistanceSquared(EntityX(Camera, True), OwnerX, EntityZ(Camera, True), OwnerZ) < 0.64 + (EntityVisible(emit\Owner, Camera) * 1.92) And IsEqual(EntityY(Camera, True), EntityY(emit\Owner, True), 5.0)
+					If DistanceSquared(EntityX(Camera, True), OwnerX, EntityZ(Camera, True), OwnerZ) < 0.64 + (EntityVisible(emit\Owner, Camera) * 1.92) And IsEqual(EntityY(Camera, True), OwnerY, 5.0)
 						OverlayBurnAlpha = CurveValue(1.0, OverlayBurnAlpha, 60.0)
 						If wi\GasMask = 0 And wi\HazmatSuit = 0 Then InSmoke = True
 						If wi\HazmatSuit <> 2 And (Not chs\GodMode)
@@ -472,19 +473,9 @@ Function UpdateParticles_Devil()
 					;[End Block]
 			End Select
 		EndIf
-		
-		If emit\Del
-			Local Del% = True
-			
-			For p.Particle = Each Particle
-				If p\emitter = emit
-					Del = False
-					Exit
-				EndIf
-			Next
-			If Del Then FreeEmitter(emit, True)
-		EndIf
+		If emit\Del And emit\ActiveParticles <= 0 Then FreeEmitter(emit, True)
 	Next
+	
 	If InSmoke
 		If me\EyeIrritation > 70.0 * 6.0 Then me\BlurVolume = Max(me\BlurVolume, (me\EyeIrritation - (70.0 * 6.0)) / (70.0 * 24.0))
 		If me\EyeIrritation > 70.0 * 24.0
@@ -503,7 +494,8 @@ Function UpdateParticles_Devil()
 	Local CamRoll# = EntityRoll(Camera, True)
 	
 	For p.Particle = Each Particle
-		If p\emitter\Dist > HideDist Lor p\Age > p\MaxTime
+		If p\emitter\Dist > HideDist Lor p\Age > p\MaxTime Lor (p\emitter\room <> Null And (Not p\emitter\room\VisibleFromPlayer))
+			p\emitter\ActiveParticles = Max(0, p\emitter\ActiveParticles - 1)
 			Delete(p)
 		Else
 			p\Age = p\Age + 1
@@ -549,11 +541,13 @@ Function UpdateParticles_Devil()
 			Local sY# = p\sY
 			
 			TFormVector(sX, -sY, 0.0, ParticlePiv, 0)
+			
 			Local v1x# = TFormedX() + x
 			Local v1y# = TFormedY() + y
 			Local v1z# = TFormedZ() + z
 			
 			TFormVector(-sX, -sY, 0.0, ParticlePiv, 0)
+			
 			Local v2x# = TFormedX() + x
 			Local v2y# = TFormedY() + y
 			Local v2z# = TFormedZ() + z
