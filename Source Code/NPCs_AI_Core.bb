@@ -4489,10 +4489,12 @@ Function UpdateNPCType999%(n.NPCs)
 				Local FoundItem.Items = Null
 				
 				For it.Items = Each Items
-					If (it\ItemTemplate\ID = it_pizza Lor it\ItemTemplate\ID = it_scp2022pill Lor it\ItemTemplate\ID = it_scp500pill Lor it\ItemTemplate\ID = it_pill Lor it\ItemTemplate\ID = it_scp420j) And (Not it\Picked)
-						If EntityDistanceSquared(n\Collider, it\Collider) < 1.0
-							FoundItem = it
-							Exit
+					If it\Nearby And (Not it\Picked)
+						If (it\ItemTemplate\ID = it_pizza Lor it\ItemTemplate\ID = it_scp2022pill Lor it\ItemTemplate\ID = it_scp500pill Lor it\ItemTemplate\ID = it_pill Lor it\ItemTemplate\ID = it_scp420j) And (Not it\Picked)
+							If EntityDistanceSquared(n\Collider, it\Collider) < 1.0
+								FoundItem = it
+								Exit
+							EndIf
 						EndIf
 					EndIf
 				Next
