@@ -141,7 +141,7 @@ Const PARTICLE_SNOW% = 16
 Const PARTICLE_EAR% = 17
 ;[End Block]
 
-Const MaxParticleEffects% = 51
+Const MaxParticleEffects% = 52
 
 Global ParticleEffect%[MaxParticleEffects]
 
@@ -499,7 +499,7 @@ Function LoadParticles%()
 	SetTemplateInterval(ParticleEffect[ID], 15)
 	SetTemplateParticleLifeTime(ParticleEffect[ID], 30, 40)
 	SetTemplateTexture(ParticleEffect[ID], PARTICLE_WATER_RING)
-	SetTemplateOffset(ParticleEffect[ID], -0.3, 0.3, 0.0, 0.0, -0.3, 0.3)
+	SetTemplateOffset(ParticleEffect[ID], -0.3, 0.3, 0.0, 0.05, -0.3, 0.3)
 	SetTemplateSize(ParticleEffect[ID], 0.005, 0.005, 1.0, 1.0)
 	SetTemplateSizeVel(ParticleEffect[ID], 0.001, 1.001)
 	SetTemplateFixAngles(ParticleEffect[ID], 90, 0)
@@ -853,6 +853,19 @@ Function LoadParticles%()
 	SetTemplateVelocity(ParticleEffect[ID], -0.015, 0.015, -0.015, 0.015, -0.015, 0.015)
 	SetTemplateSize(ParticleEffect[ID], 0.05, 0.05, 0.9, 1.1)
 	SetTemplateSizeVel(ParticleEffect[ID], 0.02, 1.1)
+	SetTemplateAlphaVel(ParticleEffect[ID], True)
+	
+	; ~ A single water ring after stepping on the fluid
+	ID = 51
+	ParticleEffect[ID] = CreateTemplate()
+	SetTemplateEmitterBlend(ParticleEffect[ID], 3)
+	SetTemplateEmitterLifeTime(ParticleEffect[ID], 1)
+	SetTemplateParticleLifeTime(ParticleEffect[ID], 25, 35)
+	SetTemplateTexture(ParticleEffect[ID], PARTICLE_WATER_RING)
+	SetTemplateOffset(ParticleEffect[ID], 0.0, 0.0, 0.0, 0.05, 0.0, 0.0)
+	SetTemplateSize(ParticleEffect[ID], 0.006, 0.006, 1.0, 1.0)
+	SetTemplateSizeVel(ParticleEffect[ID], 0.001, 1.002)
+	SetTemplateFixAngles(ParticleEffect[ID], 90, 0)
 	SetTemplateAlphaVel(ParticleEffect[ID], True)
 End Function
 

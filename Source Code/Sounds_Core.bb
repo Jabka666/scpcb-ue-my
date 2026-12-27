@@ -519,6 +519,7 @@ Function PlayStepSound%(IncludeSprint% = True)
 		ChannelVolumeEx(TempCHN2, SoundVol)
 		If (Not IsPlayerOutsideFacility()) Then ChannelReverbEx(TempCHN2)
 		ResumeChannel(TempCHN2)
+		SetEmitter(Null, EntityX(me\Collider), EntityY(me\Collider) - 0.29, EntityZ(me\Collider), 51)
 	EndIf
 	me\SndVolume = Max(8.0 * IncludeSprint + (1 - IncludeSprint) * (4.0 - (1.5 * me\Crouch)), me\SndVolume)
 	If (Not IsPlayerOutsideFacility()) Then ChannelReverbEx(TempCHN)
