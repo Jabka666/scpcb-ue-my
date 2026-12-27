@@ -439,7 +439,7 @@ Function UpdateGame%()
 				UpdateMouseLook()
 				UpdateMoving()
 				UpdateHUD()
-;			UpdatePlayerModel()
+;				UpdatePlayerModel()
 				UpdateVomit()
 				UpdateEscapeTimer()
 				UpdateParticles_Devil()
@@ -530,7 +530,7 @@ Function UpdateGame%()
 					EndIf
 					
 					If me\BlinkTimer <= -20.0
-					; ~ Randomizes the frequency of blinking. Scales with difficulty
+						; ~ Randomizes the frequency of blinking. Scales with difficulty
 						Select SelectedDifficulty\OtherFactors
 							Case DIFFICULTY_FACTOR_EASY
 								;[Block]
@@ -572,7 +572,7 @@ Function UpdateGame%()
 				
 				If I_294\Using Then DarkAlpha = 1.0
 				
-			;If wi\NightVision = 0 And wi\SCRAMBLE = 0 Then DarkAlpha = Max((1.0 - SecondaryLightOn) * 0.9, DarkAlpha)
+;				If wi\NightVision = 0 And wi\SCRAMBLE = 0 Then DarkAlpha = Max((1.0 - SecondaryLightOn) * 0.9, DarkAlpha)
 				
 				If me\Terminated
 					ResetSelectedStuff()
