@@ -2461,8 +2461,7 @@ Function UpdateEvent_Room2_Elevator%(e.Events)
 					If EntityDistanceSquared(e\room\NPC[0]\Collider, e\room\Objects[0]) < 4.0
 						OpenCloseDoor(e\room\RoomDoors[0])
 						e\room\RoomDoors[0]\IsElevatorDoor = 0
-						EntityTexture(e\room\RoomDoors[0]\ElevatorPanel[1], d_I\ElevatorPanelTextureID[ELEVATOR_PANEL_DOWN])
-						UpdateEntityMaterial(e\room\RoomDoors[0]\ElevatorPanel[1])
+						UpdateElevatorPanel(e\room\RoomDoors[0], ELEVATOR_PANEL_DOWN)
 						UpdateDoorInstances(e\room\RoomDoors[0], BUTTON_YELLOW_TEXTURE)
 						
 						e\SoundCHN = PlaySound_Strict(LoadTempSound("SFX\Room\ElevatorDeath.ogg"))
@@ -2472,6 +2471,8 @@ Function UpdateEvent_Room2_Elevator%(e.Events)
 					;[End Block]
 				Case 3.0
 					;[Block]
+					Local Remove% = False
+					
 					e\EventState2 += fps\Factor[0]
 					If PlayerInReachableRoom(True)
 						If e\EventState2 > 70.0 * 6.7 And e\EventState2 < 70.0 * 7.4
@@ -2482,15 +2483,17 @@ Function UpdateEvent_Room2_Elevator%(e.Events)
 							me\BigCameraShake = 10.6 - (e\EventState2 / 70.0)
 							TempLightVolume = 0.6
 						ElseIf e\EventState2 >= 70.0 * 13.0 And (Not ChannelPlaying(e\SoundCHN))
-							EntityTexture(e\room\RoomDoors[0]\ElevatorPanel[1], d_I\ElevatorPanelTextureID[ELEVATOR_PANEL_IDLE])
-							UpdateEntityMaterial(e\room\RoomDoors[0]\ElevatorPanel[1])
-							FreeEntity(e\room\RoomDoors[0]\Buttons[1]) : e\room\RoomDoors[0]\Buttons[1] = 0
-							FreeEntity(e\room\RoomDoors[0]\ElevatorPanel[0]) : e\room\RoomDoors[0]\ElevatorPanel[0] = 0
-							FreeEntity(e\room\Objects[0]) : e\room\Objects[0] = 0
-							RemoveEvent(e)
+							Remove = True
 						EndIf
 					Else
-						If e\EventState2 >= 70.0 * 13.0 Then RemoveEvent(e)
+						If e\EventState2 >= 70.0 * 13.0 Then Remove = True
+					EndIf
+					If Remove
+						FreeEntity(e\room\RoomDoors[0]\Buttons[1]) : e\room\RoomDoors[0]\Buttons[1] = 0
+						FreeEntity(e\room\RoomDoors[0]\ElevatorPanel[0]) : e\room\RoomDoors[0]\ElevatorPanel[0] = 0
+						FreeEntity(e\room\Objects[0]) : e\room\Objects[0] = 0
+						UpdateElevatorPanel(e\room\RoomDoors[0], ELEVATOR_PANEL_IDLE)
+						RemoveEvent(e)
 					EndIf
 					;[End Block]
 			End Select
