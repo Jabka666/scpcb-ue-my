@@ -4985,6 +4985,9 @@ Function UpdateEvent_Cont1_106%(e.Events)
 							RotateEntity(de\OBJ, EntityPitch(e\room\RoomSecurityCams[0]\CameraOBJ, True), EntityYaw(e\room\RoomSecurityCams[0]\CameraOBJ, True) + 30.0, EntityRoll(de\OBJ))
 							MoveEntity(de\OBJ, 0.0, 0.05, 0.2) 
 						ElseIf e\EventState3 > 3200.0
+							If (Not ChannelPlaying(e\SoundCHN))
+								If e\Sound2 <> 0 Then FreeSound_Strict(e\Sound2) : e\Sound2 = 0
+							EndIf
 							RemoveNPC(e\room\NPC[1])
 							If e\EventState2 = 1.0
 								n_I\Curr106\State = 1.0
@@ -6604,8 +6607,8 @@ Function UpdateEvent_Cont2_409%(e.Events)
 							If e\EventState3 > 70.0 * 2.0 And e\EventState3 - fps\Factor[0] =< 70.0 * 2.0
 								PlaySound_Strict(LoadTempSound("SFX\Interact\NVGOn.ogg"))
 								
-								EntityAlpha(e\room\Objects[5], 1.0)
-								EntityAlpha(e\room\Objects[6], 1.0)
+								ShowEntity(e\room\Objects[6])
+								ShowEntity(e\room\Objects[5])
 								
 								ShowEntity(e\room\Objects[0])
 								ShowEntity(e\room\Objects[1])
@@ -6648,8 +6651,8 @@ Function UpdateEvent_Cont2_409%(e.Events)
 									PlaySound_Strict(LoadTempSound("SFX\Alarm\ScanDetected.ogg"))
 								EndIf
 								
-								EntityAlpha(e\room\Objects[5], 0.0)
-								EntityAlpha(e\room\Objects[6], 0.0)
+								HideEntity(e\room\Objects[5])
+								HideEntity(e\room\Objects[6])
 								
 								HideEntity(e\room\Objects[0])
 								HideEntity(e\room\Objects[1])

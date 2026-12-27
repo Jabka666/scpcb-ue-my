@@ -1335,13 +1335,13 @@ Function LoadGame%(File$)
 			Case e_cont2_409
 				;[Block]
 				If e\EventState3 > 0.0 And e\EventState3 < 70.0 * 7.0
-					EntityAlpha(e\room\Objects[5], 1.0)
-					EntityAlpha(e\room\Objects[6], 1.0)
+					ShowEntity(e\room\Objects[5])
+					ShowEntity(e\room\Objects[6])
 					ShowEntity(e\room\Objects[0])
 					ShowEntity(e\room\Objects[1])
 				Else
-					EntityAlpha(e\room\Objects[5], 0.0)
-					EntityAlpha(e\room\Objects[6], 0.0)
+					HideEntity(e\room\Objects[5])
+					HideEntity(e\room\Objects[6])
 					HideEntity(e\room\Objects[0])
 					HideEntity(e\room\Objects[1])
 				EndIf

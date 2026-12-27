@@ -3255,16 +3255,18 @@ Function FillRoom%(r.Rooms)
 			EntityParent(r\Objects[4], r\OBJ)
 			
 			r\Objects[5] = LoadMesh_Strict(RoomPartsPath + "laser_grid_vertical.b3d")
+			r\ScriptedObject[5] = True
 			PositionEntity(r\Objects[5], r\x - 1982.0 * RoomScale, r\y - 2060.0 * RoomScale, r\z + 2368.0 * RoomScale)
 			ScaleEntity(r\Objects[5], RoomScale, RoomScale, RoomScale)
 			EntityParent(r\Objects[5], r\OBJ)
-			EntityAlpha(r\Objects[5], 0.0)
+			HideEntity(r\Objects[5])
 			
 			r\Objects[6] = LoadMesh_Strict(RoomPartsPath + "laser_grid_horizontal.b3d")
+			r\ScriptedObject[6] = True
 			PositionEntity(r\Objects[6], r\x - 1760.0 * RoomScale, r\y - 2271.0 * RoomScale, r\z + 2368.0 * RoomScale)
 			ScaleEntity(r\Objects[6], RoomScale, RoomScale, RoomScale)
 			EntityParent(r\Objects[6], r\OBJ)
-			EntityAlpha(r\Objects[6], 0.0)
+			HideEntity(r\Objects[6])
 			
 			sc.SecurityCams = CreateSecurityCam(r, r\x - 1043.0 * RoomScale, r\y - 1856.0 * RoomScale, r\z + 3513.0 * RoomScale, 20.0)
 			sc\Angle = 100.0 : sc\Turn = 45.0
@@ -5132,6 +5134,7 @@ Function FillRoom%(r.Rooms)
 	
 	CatchErrors("Uncaught: FillRoom(Room ID: " + r\RoomTemplate\RoomID + ")")
 End Function
+
 
 
 ;~IDEal Editor Parameters:
