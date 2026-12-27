@@ -366,279 +366,278 @@ Function UpdateGame%()
 		
 		If (Not (MenuOpen Lor ConsoleOpen Lor me\EndingTimer < 0.0))
 			If (Not IsReadingPauseActive())
+				For i = 0 To 3
+					DrawArrowIcon[i] = False
+				Next
 				
-			For i = 0 To 3
-				DrawArrowIcon[i] = False
-			Next
-			
-			me\SndVolume = CurveValue(0.0, me\SndVolume, 50.0)
-			me\RestoreSanity = True
-			ShouldEntitiesFall = True
-			
-			InFacility = IsInFacility(EntityY(me\Collider))
-			IsInsideForest = (forest_event <> Null And forest_event\room = PlayerRoom And forest_event\EventState = 1.0)
-			If (Not IsPlayerOutsideFacility()) Then fog\HideDistance = 15.0
-			
-			If PlayerRoom\RoomTemplate\RoomID <> r_dimension_106 And PlayerRoom\RoomTemplate\RoomID <> r_dimension_1499 And (Not IsPlayerOutsideFacility())
-				If Rand(1500) = 1
-					Local ChnPlaying% = ChannelPlaying(AmbientSFXCHN)
-					
-					If (Not ChnPlaying)
-						For i = 0 To 5
-							If AmbientSFX(i, CurrAmbientSFX) <> 0 Then FreeSound_Strict(AmbientSFX(i, CurrAmbientSFX)) : AmbientSFX(i, CurrAmbientSFX) = 0
-						Next
-					EndIf
-					
-					PositionEntity(SoundEmitter, EntityX(Camera) + Rnd(-1.0, 1.0), 0.0, EntityZ(Camera) + Rnd(-1.0, 1.0))
-					
-					If Rand(3) = 1 Then CurrentZone = 3
-					
-					If IsInsideForest
-						CurrentZone = 5
-						PositionEntity(SoundEmitter, EntityX(SoundEmitter), 30.0, EntityZ(SoundEmitter))
-					EndIf
-					
-					CurrAmbientSFX = Rand(0, AmbientSFXAmount[CurrentZone] - 1)
-					
-					Select CurrentZone
-						Case 0, 1, 2
-							;[Block]
-							If AmbientSFX(CurrentZone, CurrAmbientSFX) = 0 Then AmbientSFX(CurrentZone, CurrAmbientSFX) = LoadSound_Strict("SFX\Ambient\Zone" + (CurrentZone + 1) + "\Ambient" + CurrAmbientSFX + ".ogg")
-							;[End Block]
-						Case 3
-							;[Block]
-							If AmbientSFX(CurrentZone, CurrAmbientSFX) = 0 Then AmbientSFX(CurrentZone, CurrAmbientSFX) = LoadSound_Strict("SFX\Ambient\General\Ambient" + CurrAmbientSFX + ".ogg")
-							;[End Block]
-						Case 4
-							;[Block]
-							If AmbientSFX(CurrentZone, CurrAmbientSFX) = 0 Then AmbientSFX(CurrentZone, CurrAmbientSFX) = LoadSound_Strict("SFX\Ambient\Pre-breach\Ambient" + CurrAmbientSFX + ".ogg")
-							;[End Block]
-						Case 5
-							;[Block]
-							If AmbientSFX(CurrentZone, CurrAmbientSFX) = 0 Then AmbientSFX(CurrentZone, CurrAmbientSFX) = LoadSound_Strict("SFX\Ambient\Forest\Ambient" + CurrAmbientSFX + ".ogg")
-							;[End Block]
-					End Select
-					
-					AmbientSFXCHN = PlaySoundEx(AmbientSFX(CurrentZone, CurrAmbientSFX), Camera, SoundEmitter)
-				EndIf
-				UpdateSoundOrigin(AmbientSFXCHN, Camera, SoundEmitter)
+				me\SndVolume = CurveValue(0.0, me\SndVolume, 50.0)
+				me\RestoreSanity = True
+				ShouldEntitiesFall = True
 				
-				If PlayerInReachableRoom()
-					ShouldPlay = Min(CurrentZone, 2)
+				InFacility = IsInFacility(EntityY(me\Collider))
+				IsInsideForest = (forest_event <> Null And forest_event\room = PlayerRoom And forest_event\EventState = 1.0)
+				If (Not IsPlayerOutsideFacility()) Then fog\HideDistance = 15.0
+				
+				If PlayerRoom\RoomTemplate\RoomID <> r_dimension_106 And PlayerRoom\RoomTemplate\RoomID <> r_dimension_1499 And (Not IsPlayerOutsideFacility())
+					If Rand(1500) = 1
+						Local ChnPlaying% = ChannelPlaying(AmbientSFXCHN)
+						
+						If (Not ChnPlaying)
+							For i = 0 To 5
+								If AmbientSFX(i, CurrAmbientSFX) <> 0 Then FreeSound_Strict(AmbientSFX(i, CurrAmbientSFX)) : AmbientSFX(i, CurrAmbientSFX) = 0
+							Next
+						EndIf
+						
+						PositionEntity(SoundEmitter, EntityX(Camera) + Rnd(-1.0, 1.0), 0.0, EntityZ(Camera) + Rnd(-1.0, 1.0))
+						
+						If Rand(3) = 1 Then CurrentZone = 3
+						
+						If IsInsideForest
+							CurrentZone = 5
+							PositionEntity(SoundEmitter, EntityX(SoundEmitter), 30.0, EntityZ(SoundEmitter))
+						EndIf
+						
+						CurrAmbientSFX = Rand(0, AmbientSFXAmount[CurrentZone] - 1)
+						
+						Select CurrentZone
+							Case 0, 1, 2
+								;[Block]
+								If AmbientSFX(CurrentZone, CurrAmbientSFX) = 0 Then AmbientSFX(CurrentZone, CurrAmbientSFX) = LoadSound_Strict("SFX\Ambient\Zone" + (CurrentZone + 1) + "\Ambient" + CurrAmbientSFX + ".ogg")
+								;[End Block]
+							Case 3
+								;[Block]
+								If AmbientSFX(CurrentZone, CurrAmbientSFX) = 0 Then AmbientSFX(CurrentZone, CurrAmbientSFX) = LoadSound_Strict("SFX\Ambient\General\Ambient" + CurrAmbientSFX + ".ogg")
+								;[End Block]
+							Case 4
+								;[Block]
+								If AmbientSFX(CurrentZone, CurrAmbientSFX) = 0 Then AmbientSFX(CurrentZone, CurrAmbientSFX) = LoadSound_Strict("SFX\Ambient\Pre-breach\Ambient" + CurrAmbientSFX + ".ogg")
+								;[End Block]
+							Case 5
+								;[Block]
+								If AmbientSFX(CurrentZone, CurrAmbientSFX) = 0 Then AmbientSFX(CurrentZone, CurrAmbientSFX) = LoadSound_Strict("SFX\Ambient\Forest\Ambient" + CurrAmbientSFX + ".ogg")
+								;[End Block]
+						End Select
+						
+						AmbientSFXCHN = PlaySoundEx(AmbientSFX(CurrentZone, CurrAmbientSFX), Camera, SoundEmitter)
+					EndIf
+					UpdateSoundOrigin(AmbientSFXCHN, Camera, SoundEmitter)
 					
-					If Rand(50000) = 3
-						me\LightBlink = Max(Rnd(1.0, 2.0), me\LightBlink)
-						i = Rand(3, 7) 
-						PlaySound_Strict(LoadTempSound("SFX\SCP\079\Broadcast" + i + ".ogg"), (i > 2))
+					If PlayerInReachableRoom()
+						ShouldPlay = Min(CurrentZone, 2)
+						
+						If Rand(50000) = 3
+							me\LightBlink = Max(Rnd(1.0, 2.0), me\LightBlink)
+							i = Rand(3, 7) 
+							PlaySound_Strict(LoadTempSound("SFX\SCP\079\Broadcast" + i + ".ogg"), (i > 2))
+						EndIf
 					EndIf
 				EndIf
-			EndIf
-			
-			UpdateDeaf()
-			UpdateDecals()
-			UpdateSaveState()
-			UpdateMouseLook()
-			UpdateMoving()
-			UpdateHUD()
+				
+				UpdateDeaf()
+				UpdateDecals()
+				UpdateSaveState()
+				UpdateMouseLook()
+				UpdateMoving()
+				UpdateHUD()
 ;			UpdatePlayerModel()
-			UpdateVomit()
-			UpdateEscapeTimer()
-			UpdateParticles_Devil()
-			DecalStep = 0
-			CurrentEnvironmentID = EnvironmentDefault
-			If PlayerRoom\RoomTemplate\RoomID = r_dimension_1499
-				If QuickLoadPercent > 0 And QuickLoadPercent < 100 Then ShouldEntitiesFall = False
-				If QuickLoadPercent = -1 Lor QuickLoadPercent = 100 Then UpdateDimension1499()
-				UpdateLeave1499()
-			ElseIf PlayerRoom\RoomTemplate\RoomID = r_dimension_106
-				UpdateSoundEmitters()
-				UpdateLightVolume()
-				UpdateLights()
-				UpdateMTF()
-				If QuickLoadPercent = -1 Lor QuickLoadPercent = 100 Then UpdateDimension106()
-			ElseIf IsInsideForest
-				UpdateDoors()
-				UpdateForest()
-				UpdateMTF()
-			Else
-				UpdateLightVolume()
-				UpdateLights()
-				UpdateDoors()
-				UpdateSecurityCams()
-				UpdateScreens()
-				UpdateSoundEmitters()
-				If PlayerRoom\RoomTemplate\RoomID = r_cont1_173_intro
-					UpdateIntro()
-				ElseIf IsPlayerOutsideFacility()
-					If QuickLoadPercent = -1 Lor QuickLoadPercent = 100 Then UpdateEndings()
-				Else
-					UpdateAlarmLights()
-					UpdateRooms()
-					UpdateElevators()
-					If QuickLoadPercent = -1 Lor QuickLoadPercent = 100 Then UpdateEvents()
+				UpdateVomit()
+				UpdateEscapeTimer()
+				UpdateParticles_Devil()
+				DecalStep = 0
+				CurrentEnvironmentID = EnvironmentDefault
+				If PlayerRoom\RoomTemplate\RoomID = r_dimension_1499
+					If QuickLoadPercent > 0 And QuickLoadPercent < 100 Then ShouldEntitiesFall = False
+					If QuickLoadPercent = -1 Lor QuickLoadPercent = 100 Then UpdateDimension1499()
+					UpdateLeave1499()
+				ElseIf PlayerRoom\RoomTemplate\RoomID = r_dimension_106
+					UpdateSoundEmitters()
+					UpdateLightVolume()
+					UpdateLights()
 					UpdateMTF()
-				EndIf
-				UpdateCheckpointMonitors()
-				UpdateMonitorSaving()
-			EndIf
-			UpdateZoneColor()
-			UpdateNPCs()
-			UpdateItems()
-			Update268()
-			Update420J()
-			Update427()
-			Update1025()
-			UpdateProps()
-			
-			me\BlurVolume = Min(CurveValue(0.0, me\BlurVolume, 20.0), 0.95)
-			If me\BlurTimer > 0.0
-				me\BlurVolume = Clamp(me\BlurTimer / 1000.0, me\BlurVolume, 0.95)
-				me\BlurTimer = Max(me\BlurTimer - fps\Factor[0], 0.0)
-			EndIf
-			
-			If I_714\Using > 0
-				me\SCP714EffectFade = Min(me\SCP714EffectFade + 0.045 * fps\Factor[0], 1.0)
-			Else
-				me\SCP714EffectFade = Max(me\SCP714EffectFade - 0.045 * fps\Factor[0], 0.0)
-			EndIf
-			EntityAlpha(t\OverlayID[OVERLAY_SCP_714], me\SCP714EffectFade)
-			If me\SCP714EffectFade > 0.0
-				ShowEntity(t\OverlayID[OVERLAY_SCP_714])
-			Else
-				HideEntity(t\OverlayID[OVERLAY_SCP_714])
-			EndIf
-			
-			Local DarkAlpha# = 0.0
-			
-			If me\Sanity < 0.0
-				If me\RestoreSanity Then me\Sanity = Min(me\Sanity + fps\Factor[0], 0.0)
-				If me\Sanity < -200.0
-					DarkAlpha = Clamp((-me\Sanity - 200.0) / 700.0, DarkAlpha, 0.6)
-					If (Not me\Terminated)
-						me\HeartBeatVolume = Min(Abs(me\Sanity + 20.00) / 500.0, 1.0)
-						me\HeartBeatRate = Max(70.0 + Abs(me\Sanity + 200.0) / 6.0, me\HeartBeatRate)
-					EndIf
-				EndIf
-			EndIf
-			
-			If me\BlinkTimer < 0.0
-				If me\BlinkTimer > -5.0
-					DarkAlpha = Max(DarkAlpha, Sin(Abs(me\BlinkTimer * 18.0)))
-				ElseIf me\BlinkTimer > -15.0
-					DarkAlpha = 1.0
+					If QuickLoadPercent = -1 Lor QuickLoadPercent = 100 Then UpdateDimension106()
+				ElseIf IsInsideForest
+					UpdateDoors()
+					UpdateForest()
+					UpdateMTF()
 				Else
-					DarkAlpha = Max(DarkAlpha, Abs(Sin(me\BlinkTimer * 18.0)))
-				EndIf
-				
-				If me\BlinkTimer <= -20.0
-					; ~ Randomizes the frequency of blinking. Scales with difficulty
-					Select SelectedDifficulty\OtherFactors
-						Case DIFFICULTY_FACTOR_EASY
-							;[Block]
-							me\BLINKFREQ = Rnd(770.0, 910.0) ; ~ 11 - 13 seconds
-							;[End Block]
-						Case DIFFICULTY_FACTOR_NORMAL
-							;[Block]
-							me\BLINKFREQ = Rnd(630.0, 770.0) ; ~ 9 - 11 seconds
-							;[End Block]
-						Case DIFFICULTY_FACTOR_HARD
-							;[Block]
-							me\BLINKFREQ = Rnd(490.0, 630.0) ; ~ 7 - 9 seconds
-							;[End Block]
-						Case DIFFICULTY_FACTOR_EXTREME
-							;[Block]
-							me\BLINKFREQ = Rnd(350.0, 490.0) ; ~ 5 - 7 seconds
-							;[End Block]
-					End Select
-					me\BlinkTimer = me\BLINKFREQ
-					If (Not (PlayerRoom\RoomTemplate\RoomID = r_room3_storage And InFacility = LowerFloor)) Then me\BlurTimer = Max(me\BlurTimer - Rnd(50.0, 150.0), 0.0)
-				EndIf
-				me\BlinkTimer = me\BlinkTimer - fps\Factor[0]
-			Else
-				me\BlinkTimer = me\BlinkTimer - (fps\Factor[0] * (1.0 + (0.5 * I_966\HasInsomnia)) * me\BlinkEffect)
-				If me\EyeIrritation > 0.0
-					If wi\NightVision = 0 And wi\SCRAMBLE = 0 Then me\BlinkTimer = me\BlinkTimer - Min((me\EyeIrritation / 70.0) + 1.0, 5.0) * fps\Factor[0]
-				EndIf
-			EndIf
-			me\EyeIrritation = Max(0.0, me\EyeIrritation - fps\Factor[0])
-			
-			If me\BlinkEffectTimer > 0.0
-				me\BlinkEffectTimer = Max(0.0, me\BlinkEffectTimer - (fps\Factor[0] / 70.0))
-			Else
-				me\BlinkEffect = 1.0
-			EndIf
-			
-			me\LightBlink = Max(me\LightBlink - (fps\Factor[0] / 35.0), 0.0)
-			SecondaryLightOn = CurveValue((Not (IsBlackOut Lor me\LightBlink > 0.0)), SecondaryLightOn * LightVolume * fog\LightingMultiplier, 10.0)
-			
-			If I_294\Using Then DarkAlpha = 1.0
-			
-			;If wi\NightVision = 0 And wi\SCRAMBLE = 0 Then DarkAlpha = Max((1.0 - SecondaryLightOn) * 0.9, DarkAlpha)
-			
-			If me\Terminated
-				ResetSelectedStuff()
-				me\BlurTimer = me\KillAnimTimer * 5.0
-				If me\SelectedEnding <> -1
-					MenuOpen = True
-					If me\SelectedEnding = Ending_A3
-						me\EndingTimer = -200.1
+					UpdateLightVolume()
+					UpdateLights()
+					UpdateDoors()
+					UpdateSecurityCams()
+					UpdateScreens()
+					UpdateSoundEmitters()
+					If PlayerRoom\RoomTemplate\RoomID = r_cont1_173_intro
+						UpdateIntro()
+					ElseIf IsPlayerOutsideFacility()
+						If QuickLoadPercent = -1 Lor QuickLoadPercent = 100 Then UpdateEndings()
 					Else
-						me\EndingTimer = (-me\Terminated) * 0.1
+						UpdateAlarmLights()
+						UpdateRooms()
+						UpdateElevators()
+						If QuickLoadPercent = -1 Lor QuickLoadPercent = 100 Then UpdateEvents()
+						UpdateMTF()
 					EndIf
-				Else
-					me\KillAnimTimer = me\KillAnimTimer + fps\Factor[0]
-					If me\KillAnimTimer >= 400.0 Then MenuOpen = True
+					UpdateCheckpointMonitors()
+					UpdateMonitorSaving()
 				EndIf
-				DarkAlpha = Min(me\KillAnimTimer / 300.0, 1.0)
-			Else
-				If me\Playable = 2
-					If KeyHit(key\BLINK) Then me\BlinkTimer = 0.0
-					If KeyDown(key\BLINK) And me\BlinkTimer < -10.0 Then me\BlinkTimer = -10.0
-				EndIf
-				me\KillAnimTimer = 0.0
-			EndIf
-			
-			If me\EyeStuck > 0.0
-				me\BlinkTimer = me\BLINKFREQ
-				me\EyeStuck = Max(me\EyeStuck - fps\Factor[0], 0.0)
+				UpdateZoneColor()
+				UpdateNPCs()
+				UpdateItems()
+				Update268()
+				Update420J()
+				Update427()
+				Update1025()
+				UpdateProps()
 				
-				If me\EyeStuck < 3000.0 Then DarkAlpha = Clamp(DarkAlpha, (3000.0 - me\EyeStuck) / 2500.0, 1.0)
-				If me\EyeStuck < 4200.0
-					me\BlurTimer = Max(me\BlurTimer, (4200.0 - me\EyeStuck) / 2.0)
-					If me\EyeStuck + fps\Factor[0] >= 4200.0 Then CreateMsg(GetLocalString("msg", "eyedrop.tear"))
+				me\BlurVolume = Min(CurveValue(0.0, me\BlurVolume, 20.0), 0.95)
+				If me\BlurTimer > 0.0
+					me\BlurVolume = Clamp(me\BlurTimer / 1000.0, me\BlurVolume, 0.95)
+					me\BlurTimer = Max(me\BlurTimer - fps\Factor[0], 0.0)
 				EndIf
-			EndIf
-			
-			If chs\InfiniteStamina Then me\Stamina = 100.0
-			If chs\NoBlink Then me\BlinkTimer = me\BLINKFREQ
-			
-			If me\FallTimer < 0.0
-				ResetSelectedStuff()
-				me\BlurTimer = Abs(me\FallTimer * 10.0)
-				me\FallTimer = me\FallTimer - fps\Factor[0]
-				DarkAlpha = Max(DarkAlpha, Min(Abs(me\FallTimer / 400.0), 1.0))
-			EndIf
-			
-			If me\LightFlash > 0.0
-				me\LightFlash = Max(me\LightFlash - (fps\Factor[0] / 70.0), 0.0)
-				EntityAlpha(t\OverlayID[OVERLAY_LIGHT_FLASH], Clamp(me\LightFlash + Rnd(-0.2, 0.2), 0.0, 1.0))
-			Else
-				EntityAlpha(t\OverlayID[OVERLAY_LIGHT_FLASH], 0.0)
-			EndIf
-			
-			If (Not (SelectedItem = Null Lor InvOpen Lor OtherOpen <> Null))
-				If IsItemInFocus() Then DarkAlpha = Max(DarkAlpha, 0.75)
-			EndIf
-			
-			If SelectedScreen <> Null Lor d_I\SelectedDoor <> Null Lor I_1025\FineState[3] > 0.0 Then DarkAlpha = Max(DarkAlpha, 0.5)
-			
-			If DarkAlpha <> 0.0
-				EntityAlpha(t\OverlayID[OVERLAY_DARK], DarkAlpha)
-			Else
-				EntityAlpha(t\OverlayID[OVERLAY_DARK], 0.0)
-			EndIf
-			
-			UpdateNVG()
+				
+				If I_714\Using > 0
+					me\SCP714EffectFade = Min(me\SCP714EffectFade + 0.045 * fps\Factor[0], 1.0)
+				Else
+					me\SCP714EffectFade = Max(me\SCP714EffectFade - 0.045 * fps\Factor[0], 0.0)
+				EndIf
+				EntityAlpha(t\OverlayID[OVERLAY_SCP_714], me\SCP714EffectFade)
+				If me\SCP714EffectFade > 0.0
+					ShowEntity(t\OverlayID[OVERLAY_SCP_714])
+				Else
+					HideEntity(t\OverlayID[OVERLAY_SCP_714])
+				EndIf
+				
+				Local DarkAlpha# = 0.0
+				
+				If me\Sanity < 0.0
+					If me\RestoreSanity Then me\Sanity = Min(me\Sanity + fps\Factor[0], 0.0)
+					If me\Sanity < -200.0
+						DarkAlpha = Clamp((-me\Sanity - 200.0) / 700.0, DarkAlpha, 0.6)
+						If (Not me\Terminated)
+							me\HeartBeatVolume = Min(Abs(me\Sanity + 20.00) / 500.0, 1.0)
+							me\HeartBeatRate = Max(70.0 + Abs(me\Sanity + 200.0) / 6.0, me\HeartBeatRate)
+						EndIf
+					EndIf
+				EndIf
+				
+				If me\BlinkTimer < 0.0
+					If me\BlinkTimer > -5.0
+						DarkAlpha = Max(DarkAlpha, Sin(Abs(me\BlinkTimer * 18.0)))
+					ElseIf me\BlinkTimer > -15.0
+						DarkAlpha = 1.0
+					Else
+						DarkAlpha = Max(DarkAlpha, Abs(Sin(me\BlinkTimer * 18.0)))
+					EndIf
+					
+					If me\BlinkTimer <= -20.0
+					; ~ Randomizes the frequency of blinking. Scales with difficulty
+						Select SelectedDifficulty\OtherFactors
+							Case DIFFICULTY_FACTOR_EASY
+								;[Block]
+								me\BLINKFREQ = Rnd(770.0, 910.0) ; ~ 11 - 13 seconds
+								;[End Block]
+							Case DIFFICULTY_FACTOR_NORMAL
+								;[Block]
+								me\BLINKFREQ = Rnd(630.0, 770.0) ; ~ 9 - 11 seconds
+								;[End Block]
+							Case DIFFICULTY_FACTOR_HARD
+								;[Block]
+								me\BLINKFREQ = Rnd(490.0, 630.0) ; ~ 7 - 9 seconds
+								;[End Block]
+							Case DIFFICULTY_FACTOR_EXTREME
+								;[Block]
+								me\BLINKFREQ = Rnd(350.0, 490.0) ; ~ 5 - 7 seconds
+								;[End Block]
+						End Select
+						me\BlinkTimer = me\BLINKFREQ
+						If (Not (PlayerRoom\RoomTemplate\RoomID = r_room3_storage And InFacility = LowerFloor)) Then me\BlurTimer = Max(me\BlurTimer - Rnd(50.0, 150.0), 0.0)
+					EndIf
+					me\BlinkTimer = me\BlinkTimer - fps\Factor[0]
+				Else
+					me\BlinkTimer = me\BlinkTimer - (fps\Factor[0] * (1.0 + (0.5 * I_966\HasInsomnia)) * me\BlinkEffect)
+					If me\EyeIrritation > 0.0
+						If wi\NightVision = 0 And wi\SCRAMBLE = 0 Then me\BlinkTimer = me\BlinkTimer - Min((me\EyeIrritation / 70.0) + 1.0, 5.0) * fps\Factor[0]
+					EndIf
+				EndIf
+				me\EyeIrritation = Max(0.0, me\EyeIrritation - fps\Factor[0])
+				
+				If me\BlinkEffectTimer > 0.0
+					me\BlinkEffectTimer = Max(0.0, me\BlinkEffectTimer - (fps\Factor[0] / 70.0))
+				Else
+					me\BlinkEffect = 1.0
+				EndIf
+				
+				me\LightBlink = Max(me\LightBlink - (fps\Factor[0] / 35.0), 0.0)
+				SecondaryLightOn = CurveValue((Not (IsBlackOut Lor me\LightBlink > 0.0)), SecondaryLightOn * LightVolume * fog\LightingMultiplier, 10.0)
+				
+				If I_294\Using Then DarkAlpha = 1.0
+				
+			;If wi\NightVision = 0 And wi\SCRAMBLE = 0 Then DarkAlpha = Max((1.0 - SecondaryLightOn) * 0.9, DarkAlpha)
+				
+				If me\Terminated
+					ResetSelectedStuff()
+					me\BlurTimer = me\KillAnimTimer * 5.0
+					If me\SelectedEnding <> -1
+						MenuOpen = True
+						If me\SelectedEnding = Ending_A3
+							me\EndingTimer = -200.1
+						Else
+							me\EndingTimer = (-me\Terminated) * 0.1
+						EndIf
+					Else
+						me\KillAnimTimer = me\KillAnimTimer + fps\Factor[0]
+						If me\KillAnimTimer >= 400.0 Then MenuOpen = True
+					EndIf
+					DarkAlpha = Min(me\KillAnimTimer / 300.0, 1.0)
+				Else
+					If me\Playable = 2
+						If KeyHit(key\BLINK) Then me\BlinkTimer = 0.0
+						If KeyDown(key\BLINK) And me\BlinkTimer < -10.0 Then me\BlinkTimer = -10.0
+					EndIf
+					me\KillAnimTimer = 0.0
+				EndIf
+				
+				If me\EyeStuck > 0.0
+					me\BlinkTimer = me\BLINKFREQ
+					me\EyeStuck = Max(me\EyeStuck - fps\Factor[0], 0.0)
+					
+					If me\EyeStuck < 3000.0 Then DarkAlpha = Clamp(DarkAlpha, (3000.0 - me\EyeStuck) / 2500.0, 1.0)
+					If me\EyeStuck < 4200.0
+						me\BlurTimer = Max(me\BlurTimer, (4200.0 - me\EyeStuck) / 2.0)
+						If me\EyeStuck + fps\Factor[0] >= 4200.0 Then CreateMsg(GetLocalString("msg", "eyedrop.tear"))
+					EndIf
+				EndIf
+				
+				If chs\InfiniteStamina Then me\Stamina = 100.0
+				If chs\NoBlink Then me\BlinkTimer = me\BLINKFREQ
+				
+				If me\FallTimer < 0.0
+					ResetSelectedStuff()
+					me\BlurTimer = Abs(me\FallTimer * 10.0)
+					me\FallTimer = me\FallTimer - fps\Factor[0]
+					DarkAlpha = Max(DarkAlpha, Min(Abs(me\FallTimer / 400.0), 1.0))
+				EndIf
+				
+				If me\LightFlash > 0.0
+					me\LightFlash = Max(me\LightFlash - (fps\Factor[0] / 70.0), 0.0)
+					EntityAlpha(t\OverlayID[OVERLAY_LIGHT_FLASH], Clamp(me\LightFlash + Rnd(-0.2, 0.2), 0.0, 1.0))
+				Else
+					EntityAlpha(t\OverlayID[OVERLAY_LIGHT_FLASH], 0.0)
+				EndIf
+				
+				If (Not (SelectedItem = Null Lor InvOpen Lor OtherOpen <> Null))
+					If IsItemInFocus() Then DarkAlpha = Max(DarkAlpha, 0.75)
+				EndIf
+				
+				If SelectedScreen <> Null Lor d_I\SelectedDoor <> Null Lor I_1025\FineState[3] > 0.0 Then DarkAlpha = Max(DarkAlpha, 0.5)
+				
+				If DarkAlpha <> 0.0
+					EntityAlpha(t\OverlayID[OVERLAY_DARK], DarkAlpha)
+				Else
+					EntityAlpha(t\OverlayID[OVERLAY_DARK], 0.0)
+				EndIf
+				
+				UpdateNVG()
 			Else
 				If SelectedScreen <> Null
 					EntityAlpha(t\OverlayID[OVERLAY_DARK], 0.5)
@@ -3035,7 +3034,7 @@ Function RenderHintMessages%()
 		Local Height% = 30 * MenuScale
 		Local x% = mo\Viewport_Center_X - (Width / 2)
 		Local y% = (-Height) + msg\HintY
-	
+		
 		RenderFrame(x, y, Width, Height)
 		Color(255, 255, 255)
 		SetFontEx(fo\FontID[Font_Default])
@@ -6159,7 +6158,7 @@ Function UpdateUseItem%(item.Items)
 				item\State = Rand(0, 6)
 				item\State3 = 1.0
 			EndIf
-
+			
 			Local RemovedRing% = False
 			If I_714\Using > 0
 				If KeyHit(18) ; E
@@ -6169,7 +6168,7 @@ Function UpdateUseItem%(item.Items)
 					RemovedRing = True
 				EndIf
 			EndIf
-
+			
 			If (FirstRead Lor RemovedRing) And I_714\Using = 0 And wi\GasMask <> 4 And wi\HazmatSuit <> 4
 				If item\ItemTemplate\ID = it_scp1025
 					I_1025\State[item\State] = Max(1.0, I_1025\State[item\State])
@@ -6196,7 +6195,7 @@ Function UpdateUseItem%(item.Items)
 					End Select
 				EndIf
 			EndIf
-
+			
 			If item\ItemTemplate\Img = 0
 				Local PagePrefix$ = "page_1025("
 				If item\ItemTemplate\ID = it_fine1025 Then PagePrefix = "page_fine_1025("
@@ -7667,7 +7666,7 @@ Function RenderGUI%()
 	Local x%, y%, i%
 	Local ProjY#, Scale#, Pvt%
 	Local n%
-		
+	
 	If MenuOpen Lor InvOpen Lor ConsoleOpen Lor OtherOpen <> Null Lor d_I\SelectedDoor <> Null Lor me\EndingTimer < 0.0
 		ShowPointer()
 	Else
