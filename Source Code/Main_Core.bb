@@ -1021,7 +1021,6 @@ Function ResetNegativeStats%(Revive% = False)
 		ShowEntity(me\Collider)
 		
 		me\Terminated = False
-		me\KilledBy895 = False
 		me\KillAnim = 0
 		SetCrouch(False)
 	EndIf
@@ -3094,7 +3093,6 @@ Function Kill%(IsBloody% = False, Animated% = True, By895% = False)
 			RotateEntity(me\Head, 0.0, EntityYaw(Camera), 0.0)
 		EndIf
 		
-		me\KilledBy895 = By895
 		me\Terminated = True
 	EndIf
 End Function
@@ -9789,3 +9787,6 @@ Function HideEntityChildren%(Entity%)
 		HideEntityChildren(Child)
 	Next
 End Function
+
+;~IDEal Editor Parameters:
+;~C#Blitz3D TSS

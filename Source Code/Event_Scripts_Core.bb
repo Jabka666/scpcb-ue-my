@@ -7117,7 +7117,6 @@ Function StartEndingA3%(e.Events, AutoRun% = False, RunYaw# = 0.0)
 	
 	me\Playable = 1
 	me\Terminated = False
-	me\KilledBy895 = False
 	me\DeathTimer = 0.0
 	me\FallTimer = 0.0
 	me\CurrSpeed = 0.0
@@ -7140,7 +7139,6 @@ Function UpdateEndingA3%(e.Events)
 	CanSave = 0
 	me\Playable = 1
 	me\Terminated = False
-	me\KilledBy895 = False
 	me\DeathTimer = 0.0
 	me\FallTimer = 0.0
 	StopMouseMovement()
@@ -10729,6 +10727,7 @@ Function UpdateEvent_Room3_Office%(e.Events)
 		PositionTexture(e\room\Textures[0], (1 - (Int(e\EventState2) Mod 6)) / 6.0, -Floor(e\EventState2 / 6.0) / 4.0)
 	EndIf
 End Function
+
 
 
 ;~IDEal Editor Parameters:

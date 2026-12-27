@@ -1618,7 +1618,6 @@ Function LoadGameQuick%(File$)
 	me\StopHidingTimer = 0.0
 	
 	me\Terminated = False
-	me\KilledBy895 = False
 	me\DeathTimer = 0.0
 	me\FallTimer = 0.0
 	MenuOpen = False
@@ -3094,3 +3093,6 @@ End Function
 ;	
 ;	CatchErrors("Uncaught: LoadMap(" + File + ")")
 ;End Function
+
+;~IDEal Editor Parameters:
+;~C#Blitz3D TSS

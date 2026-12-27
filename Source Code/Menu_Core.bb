@@ -2570,13 +2570,6 @@ Function UpdatePauseMenu%()
 				If SelectedDifficulty\SaveType < DIFFICULTY_SAVE_TYPE_SAVE_ON_QUIT
 					If GameSaved
 						If UpdateMenuButton(x, y, 430 * MenuScale, 60 * MenuScale, GetLocalString("menu", "load"), Font_Default_Big)
-							Local DeathMovieName$ = ""
-							
-							If me\KilledBy895
-								DeathMovieName = "895"
-							ElseIf ShouldPlaySpiralMovie()
-								DeathMovieName = "spiral"
-							EndIf
 							RenderLoading(0, GetLocalString("loading", "files"))
 							
 							If t\OverlayID[OVERLAY_BLOODY] <> 0 Then FreeEntity(t\OverlayID[OVERLAY_BLOODY]) : t\OverlayID[OVERLAY_BLOODY] = 0
@@ -2595,7 +2588,7 @@ Function UpdatePauseMenu%()
 							
 							RenderLoading(100)
 							
-							If DeathMovieName <> "" Then PlayDeathMovie(DeathMovieName)
+							If ShouldPlaySpiralMovie() Then PlayDeathMovie("spiral")
 							
 							me\DropSpeed = 0.0
 							
@@ -4693,3 +4686,6 @@ End Function
 ;	TextEx(fX, fY + ((StringHeightTxt0 * 3) + StringHeightTxt2 * Lines + CoordEx), Txt[4])
 ;End Function
 
+
+;~IDEal Editor Parameters:
+;~C#Blitz3D TSS

@@ -2979,7 +2979,6 @@ Global RemoteDoorOn%
 
 Type Player
 	Field Terminated# = False
-	Field KilledBy895%
 	Field KillAnim%, KillAnimTimer#, FallTimer#, DeathTimer#
 	Field Sanity#, RestoreSanity%
 	Field ForceMove#, ForceAngle#
@@ -4495,3 +4494,6 @@ Function NullGame%(PlayButtonSFX% = True)
 	CatchErrors("Uncaught: NullGame()")
 End Function
 
+
+;~IDEal Editor Parameters:
+;~C#Blitz3D TSS
