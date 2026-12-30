@@ -1661,7 +1661,7 @@ Function UpdateNPCType066%(n.NPCs)
 												Case NPCType008_1, NPCType008_1_Surgeon
 													;[Block]
 													If n2\State > 0.0 And n2\State < 5.0 
-														SetNPCFrame(n, 62.0 - (3.0 * (n2\NPCType = NPCType008_1_Surgeon)))
+														SetNPCFrame(n2, 62.0 - (3.0 * (n2\NPCType = NPCType008_1_Surgeon)))
 														n2\LastSeen = 0.0
 														n2\State = 5.0
 													EndIf
@@ -1669,14 +1669,14 @@ Function UpdateNPCType066%(n.NPCs)
 												Case NPCType049
 													;[Block]
 													If n2\State <> 6.0
-														SetNPCFrame(n, 474.0)
+														SetNPCFrame(n2, 474.0)
 														n2\State = 6.0
 													EndIf
 													;[End Block]
 												Case NPCType049_2
 													;[Block]
 													If n2\State > 0.0 And n2\State < 5.0 
-														SetNPCFrame(n, 944.0)
+														SetNPCFrame(n2, 944.0)
 														n2\LastSeen = 0.0
 														n2\State = 5.0
 													EndIf
@@ -1690,7 +1690,7 @@ Function UpdateNPCType066%(n.NPCs)
 													If n2\State <> MTF_STATE_STUNNED
 														If n2 = n_I\MTFLeader Then PlayMTFSound(LoadTempSound("SFX\Character\MTF\OMFG.ogg"), n)
 														SetNPCFrame(n2, 1050.0)
-														n2\PrevState = n\State
+														n2\PrevState = n2\State
 														n2\LastSeen = 0.0
 														n2\State = MTF_STATE_STUNNED
 													EndIf
