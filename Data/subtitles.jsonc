@@ -1130,7 +1130,7 @@
 			"color": "announcement"
 		}
 	],
-	"SFX\\Alarm\\Alarm1_1.ogg": [
+	"SFX\\Alarm\\Alarm1_0.ogg": [
 		{
 			"text": "This site is experiencing multiple Keter and Euclid-level containment breaches. Full-site lockdown initiated.",
 			"delay": 0.6,
