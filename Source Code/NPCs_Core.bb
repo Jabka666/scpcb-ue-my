@@ -2048,7 +2048,7 @@ Function ManipulateNPCBones%(n.NPCs, BoneState%, TargetBone$)
 					EndIf
 					n\BonePitch = ChangeAngleValueForCorrectBoneAssigning(n\BonePitch)
 					n\BonePitch = Clamp(n\BonePitch, MinValue, MaxValue)
-				ElseIf GetNPCManipulationValue("Guard", TargetBone, "controlleraxis1", 0) = "yaw"
+				ElseIf GetNPCManipulationValue("Guard", TargetBone, "controlleraxis" + i, 0) = "yaw"
 					MaxValue = GetNPCManipulationValue("Guard", TargetBone, "controlleraxis" + i + "_max", 2)
 					MinValue = GetNPCManipulationValue("Guard", TargetBone, "controlleraxis" + i + "_min", 2)
 					Offset = GetNPCManipulationValue("Guard", TargetBone, "controlleraxis" + i + "_offset", 2)
