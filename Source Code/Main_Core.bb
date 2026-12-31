@@ -1649,7 +1649,7 @@ Function ExecuteConsoleCommand%(ConsoleMessage$)
 			;[Block]
 			StrTemp = Lower(Right(ConsoleInput, Len(ConsoleInput) - Instr(ConsoleInput, " ")))
 			StrTemp = Int(Min(StrTemp, 6))
-			If I_1025\State[StrTemp] = 0.0 Then I_1025\State[StrTemp] = 0.0
+			If I_1025\State[StrTemp] > 0.0 Then I_1025\State[StrTemp] = 0.0
 			
 			CreateConsoleMsg(Format(GetLocalString("console", "1025"), StrTemp))
 			;[End Block]
