@@ -3220,7 +3220,7 @@ Function UpdateDoors%()
 	Local i%
 	Local SinValue#
 	Local FPSFactorEx#
-	Local HideDist# = 900.0
+	Local HideDist# = 756.25
 	Local FPSFactorDoubled# = fps\Factor[0] * 2.0
 	
 	d_I\ClosestButton = 0
