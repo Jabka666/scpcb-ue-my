@@ -727,12 +727,14 @@ by DrMagnus, voiced by Averagemastermind https://soundcloud.com/averagemastermin
 
 	- Joonas Rikkonen ("Regalis"), Lead Developer of the original
 	
-	A big smile for all community members of SCP - Containment Breach!
-	Ultimate Edition would have not come this far if it were not for the support,
-	ideas, and love for the original by Regalis. Thank you Jabka, Vane, and many
-	other Containment Breach mod project leads out there for continuing to create mods
-	that would give life to the original. Thank you (ex-) team members and helpers who
-	worked on this mod. If you would like to contact us for anything
-	such as missing credits or bugs then contact us on Discord! Link on the Launcher.
+	Thank you for being with us all this time, and a huge thank you to all
+	the helpers and (ex-)team members for your dedication and hard work!
+	This DX11 branch marks the final major update. For many years, we worked
+	to revive this game and give it a second life, driven by a single
+	goal — to keep it from dying. Unfortunately, all things come to an end.
+	The project has now split into two branches, and this version no longer has a
+	unified development team behind it (only minor fixes may follow). You can find
+	a link to the second branch — version 1.6.x — directly in the launcher.
+	Thank you all for everything!
 	
-	- Snoebrawler, Lead Developer of the Ultimate Edition
+	- Jabka & Flo Master
