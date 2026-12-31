@@ -2618,7 +2618,7 @@ Function UpdateEvent_Room2_SL%(e.Events)
 					If n_I\Curr049\PathTimer = 0.0
 						If n_I\Curr049\PrevState = 1
 							If n_I\Curr049\SoundCHN2 = 0
-								n_I\Curr049\Sound2 = LoadSound_Strict("SFX\SCP\049\Room2SL0.ogg")
+								LoadNPCSound(n_I\Curr049, "SFX\SCP\049\Room2SL0.ogg", 1)
 								n_I\Curr049\SoundCHN2 = PlaySoundEx(n_I\Curr049\Sound2, Camera, n_I\Curr049\Collider, 10.0, 1.0, True)
 							Else
 								If (Not ChannelPlaying(n_I\Curr049\SoundCHN2))
@@ -2629,7 +2629,7 @@ Function UpdateEvent_Room2_SL%(e.Events)
 						ElseIf n_I\Curr049\PrevState = 2
 							If n_I\Curr049\State3 = 3.0
 								If n_I\Curr049\SoundCHN2 = 0
-									n_I\Curr049\Sound2 = LoadSound_Strict("SFX\SCP\049\Room2SL1.ogg")
+									LoadNPCSound(n_I\Curr049, "SFX\SCP\049\Room2SL1.ogg", 1)
 									n_I\Curr049\SoundCHN2 = PlaySoundEx(n_I\Curr049\Sound2, Camera, n_I\Curr049\Collider, 10.0, 1.0, True)
 								Else
 									If (Not ChannelPlaying(n_I\Curr049\SoundCHN2))
