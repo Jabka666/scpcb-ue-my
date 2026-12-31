@@ -1266,7 +1266,7 @@ Function UpdateNPCIsDeadParameter%(n.NPCs)
 			;[End Block]
 		Case NPC_IS_DEAD
 			;[Block]
-			Local RemoveOtherStuff% = False
+			Local SetDeadParameter% = False
 			
 			Select n\NPCType
 				Case NPCType035_Tentacle
@@ -1276,7 +1276,7 @@ Function UpdateNPCIsDeadParameter%(n.NPCs)
 						TurnEntity(Pvt, 90.0, 0.0, 0.0)
 						If EntityPick(Pvt, 0.5)
 							de.Decals = CreateDecal(DECAL_CORROSIVE_2, EntityX(n\Collider), PickedY() + 0.005, EntityZ(n\Collider), 90.0, Rnd(360.0), 0.0, 0.5, 1.0)
-							de\SizeChange = 0.0005 : de\MaxSize = 0.2 : de\SizeChange = -0.0001
+							de\AlphaChange = -0.0001
 						EndIf
 						PlaySoundEx(LoadTempSound("SFX\Room\PocketDimension\Impact.ogg"), Camera, n\Collider, 4.0, 0.8)
 						
@@ -1287,7 +1287,7 @@ Function UpdateNPCIsDeadParameter%(n.NPCs)
 						HideEntity(n\Collider)
 						HideEntity(n\OBJ)
 						
-						RemoveOtherStuff = True
+						SetDeadParameter = True
 					EndIf
 					;[End Block]
 				Case NPCTypeGuard
@@ -1296,7 +1296,7 @@ Function UpdateNPCIsDeadParameter%(n.NPCs)
 					EntityRadius(n\OBJ3, 0.35)
 					EntityPickMode(n\OBJ3, True, False)
 					
-					RemoveOtherStuff = True
+					SetDeadParameter = True
 					;[End Block]
 				Case NPCType1048_A
 					;[Block]
@@ -1322,7 +1322,7 @@ Function UpdateNPCIsDeadParameter%(n.NPCs)
 					HideEntity(n\OBJ)
 					n\HideFromNVG = True
 					
-					RemoveOtherStuff = True
+					SetDeadParameter = True
 					;[End Block]
 				Case NPCTypeCockroach
 					;[Block]
@@ -1341,14 +1341,14 @@ Function UpdateNPCIsDeadParameter%(n.NPCs)
 					HideEntity(n\OBJ)
 					n\HideFromNVG = True
 					
-					RemoveOtherStuff = True
+					SetDeadParameter = True
 					;[End Block]
 				Default
 					;[Block]
-					RemoveOtherStuff = True
+					SetDeadParameter = True
 					;[End Block]
 			End Select
-			If RemoveOtherStuff
+			If SetDeadParameter
 				If ChannelPlaying(n\SoundCHN) Then StopChannel(n\SoundCHN) : n\SoundCHN = 0
 				If n\Sound <> 0 Then FreeSound_Strict(n\Sound) : n\Sound = 0
 				If ChannelPlaying(n\SoundCHN2) Then StopChannel(n\SoundCHN2) : n\SoundCHN2 = 0
@@ -1357,9 +1357,9 @@ Function UpdateNPCIsDeadParameter%(n.NPCs)
 				ErasePath(n)
 				n\Target = Null
 				n\BlinkTimer = -1.0
+				n\GravityUpdateTimer = 70.0 * 3.0
+				n\IsDead = NPC_IS_DEAD_DONE
 			EndIf
-			n\GravityUpdateTimer = 70.0 * 3.0
-			n\IsDead = NPC_IS_DEAD_DONE
 			;[End Block]
 	End Select
 End Function
@@ -2287,3 +2287,6 @@ End Function
 ;	EntityTexture(pm\OBJ, Tex)
 ;	DeleteSingleTextureEntryFromCache(Tex)
 ;End Function
+
+;~IDEal Editor Parameters:
+;~C#Blitz3D TSS
