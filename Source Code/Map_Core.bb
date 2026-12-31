@@ -7331,12 +7331,13 @@ Function CreateChunk.Chunk(OBJ%, x#, y#, z#, IsSpawnChunk% = False)
 	ch\IsSpawnChunk = IsSpawnChunk
 	
 	If OBJ > -1
-		ch\Amount = JsonGetArraySize(JsonGetArray(JsonGetValue(JsonGetArrayValue(SCP1499Chunks, OBJ), "objects")))
 		For chp.ChunkPart = Each ChunkPart
 			If chp\ID = OBJ
+				ch\Amount = chp\Amount
 				For i = 0 To ch\Amount - 1
 					ch\OBJ[i] = CopyEntity(chp\OBJ[i], ch\ChunkPivot)
 				Next
+				Exit
 			EndIf
 		Next
 	EndIf

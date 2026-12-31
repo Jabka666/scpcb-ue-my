@@ -3076,7 +3076,7 @@ Function UpdateEvent_Room2_Storage%(e.Events)
 					;[End Block]
 				Case 50.0
 					;[Block]
-					e\room\NPC[1] = CreateNPC(NPCTypeGuard, e\room\x + Cos(e\room\Angle + 90.0) * 600.0 * RoomScale, 0.35, e\room\z + Sin(e\room\Angle + 90.0) * 600.0 * RoomScale)
+					e\room\NPC[1] = CreateNPC(NPCTypeGuard, e\room\x + Cos(e\room\Angle + 90.0) * 600.0 * RoomScale, e\room\y + 0.35, e\room\z + Sin(e\room\Angle + 90.0) * 600.0 * RoomScale)
 					e\room\NPC[1]\State = 7.0
 					;[End Block]
 				Case 52.0

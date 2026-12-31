@@ -1858,8 +1858,7 @@ Function Use914%(item.Items, Setting%, x#, y#, z#)
 					;[End Block]
 				Case SETTING_VERY_FINE
 					;[Block]
-					CurrAchvAmount = Max(((S2IMapSize(AchievementsIndex) - 4) - (S2IMapSize(UnlockedAchievements) - 1) - S2IMapContains(UnlockedAchievements, "apollyon")) * (4 + SelectedDifficulty\OtherFactors), 0)
-					If Rand(0, CurrAchvAmount) = 0
+					If Rand(0, Max(((S2IMapSize(AchievementsIndex) - 4) - (S2IMapSize(UnlockedAchievements) - 1) - S2IMapContains(UnlockedAchievements, "apollyon")) * (4 + SelectedDifficulty\OtherFactors), 0)) = 0
 						CreateItem("Key Card Omni", it_keyomni, x, y, z)
 					ElseIf Rand(32 + (8 * SelectedDifficulty\OtherFactors)) = 1
 						CreateItem("Level 6 Key Card", it_key6, x, y, z)
@@ -2805,6 +2804,7 @@ Function Use914%(item.Items, Setting%, x#, y#, z#)
 					EndIf
 					;[End Block]
 			End Select
+			;[End Block]
 		Default
 			;[Block]
 			Select Setting

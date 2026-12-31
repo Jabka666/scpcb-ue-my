@@ -235,7 +235,7 @@ Function UpdateLauncher%(lnchr.Launcher)
 		TextEx(LauncherWidth - 185, LauncherHeight - 245, GetLocalString("launcher", "display"))
 		
 		Local Txt$
-				
+		
 		Select opt\DisplayMode
 			Case 0
 				;[Block]
@@ -424,7 +424,7 @@ Function UpdateLanguageSelector%()
 	
 	Local lan.ListLanguage
 	Local File% = JsonParseFromFile(BasePath + "languages.json")
-		
+	
 	If (Not JsonHasParseError(File))
 		Local Languages% = JsonGetArray(File)
 		Local LanguagesArraySize% = JsonGetArraySize(Languages)

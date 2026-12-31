@@ -142,7 +142,7 @@ Function UpdateSubtitles%()
 End Function
 
 Function RenderSubtitles%()
-	If SelectedDifficulty\Name = difficulties[DIFFICULTY_APOLLYON]\Name Lor (Not opt\EnableSubtitles) Then Return
+	If SelectedDifficulty = difficulties[DIFFICULTY_APOLLYON] Lor (Not opt\EnableSubtitles) Then Return
 	
 	Local sub.SubtitlesMsg
 	Local Lines% = 0
@@ -181,7 +181,7 @@ End Function
 
 Function CreateSubtitlesToken%(SoundPath$, snd.Sound)
 	If (Not opt\EnableSubtitles) Lor (Not SubtitlesInit) Then Return
-	If SelectedDifficulty\Name = difficulties[DIFFICULTY_APOLLYON]\Name Then Return ; ~ Call this line when first line is passed
+	If SelectedDifficulty = difficulties[DIFFICULTY_APOLLYON] Then Return ; ~ Call this line when first line is passed
 	
 	Local i%
 	Local Token% = JsonGetValue(LocalSubFile, SoundPath)

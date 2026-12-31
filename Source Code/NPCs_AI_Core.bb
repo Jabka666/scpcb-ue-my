@@ -5344,7 +5344,7 @@ Function UpdateNPCTypeApache%(n.NPCs)
 					n\Reload = n\Reload - fps\Factor[0]
 				EndIf
 			EndIf
-			If n\State = 3 Then FreeEntity(Target) : Target = 0
+			If n\State = 3.0 Then FreeEntity(Target) : Target = 0
 			;[End Block]
 		Case 4.0 ; ~ Crashes
 			;[Block]
