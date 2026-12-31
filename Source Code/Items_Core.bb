@@ -1209,14 +1209,12 @@ Function Use914%(item.Items, Setting%, x#, y#, z#)
 							Case it_gasmask, it_finegasmask, it_veryfinegasmask
 								;[Block]
 								RemoveItem(it2)
-								RemoveItem(item)
 								
 								it2.Items = CreateItem("Heavy Gas Mask", it_gasmask148, x, y, z)
 								;[End Block]
 							Case it_hazmatsuit, it_finehazmatsuit, it_veryfinehazmatsuit
 								;[Block]
 								RemoveItem(it2)
-								RemoveItem(item)
 								it2.Items = CreateItem("Heavy Hazmat Suit", it_hazmatsuit148, x, y, z)
 								;[End Block]
 						End Select
@@ -1245,7 +1243,6 @@ Function Use914%(item.Items, Setting%, x#, y#, z#)
 							Case it_clipboard
 								;[Block]
 								RemoveItem(it2)
-								RemoveItem(item)
 								it2.Items = CreateItem("E-Reader", it_e_reader, x, y, z)
 								it2\State = Rnd(0.0, 100.0)
 								;[End Block]

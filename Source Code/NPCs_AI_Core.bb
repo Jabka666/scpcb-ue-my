@@ -2501,7 +2501,7 @@ Function UpdateNPCType106%(n.NPCs)
 					TurnEntity(Pvt, 90.0, 0.0, 0.0)
 					If EntityPick(Pvt, 0.2)
 						de.Decals = CreateDecal(DECAL_CORROSIVE_1, EntityX(n\Collider), PickedY() + 0.005, EntityZ(n\Collider), 90.0, Rnd(360.0), 0.0, Rnd(0.5, 0.7), Rnd(0.8, 1.0))
-						de\SizeChange = 0.004 : de\SizeChange = -0.00002
+						de\SizeChange = 0.004 : de\AlphaChange = -0.00002
 					EndIf
 					
 					n\SoundCHN = PlaySoundEx(LoadTempSound("SFX\Ending\GateA\106Retreat.ogg"), Camera, n\OBJ, 10.0, 1.0, True)
@@ -2748,7 +2748,7 @@ Function UpdateNPCType173%(n.NPCs)
 									n\EnemyX = 0.0 : n\EnemyY = 0.0 : n\EnemyZ = 0.0
 								EndIf
 							Else
-								If Rand(400) = 1 Then RotateEntity(n\Collider, 0.0, Rnd(360.0), 10.0)
+								If Rand(400) = 1 Then RotateEntity(n\Collider, 0.0, Rnd(360.0), 0.0)
 								TranslateEntity(n\Collider, Cos(EntityYaw(n\Collider) + 90.0) * n\Speed * fps\Factor[0], 0.0, Sin(EntityYaw(n\Collider) + 90.0) * n\Speed * fps\Factor[0])
 								If chs\NoTarget
 									n\Angle = 0.0

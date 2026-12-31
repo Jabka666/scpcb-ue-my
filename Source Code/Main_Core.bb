@@ -9600,11 +9600,11 @@ Function Update1025%()
 						ElseIf Rand(40) = 1
 							I_1025\FineState[i] = I_1025\FineState[i] + 1.0
 							Select Rand(8)
-								Case 1, 2, 3, 5
+								Case 1, 2, 3, 4
 									;[Block]
 									me\BlinkTimer = -10.0
 									;[End Block]
-								Case 4, 5, 6
+								Case 5, 6
 									;[Block]
 									me\CameraShake = Rnd(0.5, 2.0)
 									;[End Block]

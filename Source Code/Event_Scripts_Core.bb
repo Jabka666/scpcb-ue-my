@@ -6094,7 +6094,7 @@ Function UpdateEvent_Room2_Servers_HCZ%(e.Events)
 				If e\Sound2 = 0 Then e\Sound2 = LoadSound_Strict("SFX\Room\GeneratorOn.ogg")
 				e\EventState3 = Min(1.0, e\EventState3 + fps\Factor[0] / 420.0)
 			Else
-				e\EventState3 = Min(0.0, e\EventState3 - fps\Factor[0] / 420.0)
+				e\EventState3 = Max(0.0, e\EventState3 - fps\Factor[0] / 420.0)
 			EndIf
 		Else
 			e\EventState2 = Max(0.0, e\EventState2 - fps\Factor[0] / 350.0)
@@ -7869,7 +7869,7 @@ Function UpdateEvent_Gate_B%(e.Events)
 					me\CameraShake = 0.5
 				ElseIf e\EventState > 70.0 * 6.1 And e\EventState < 70.0 * 6.2
 					me\CameraShake = 0.5
-				ElseIf e\EventState < 70.0 * 10.8 And e\EventState < 70.0 * 10.9
+				ElseIf e\EventState > 70.0 * 10.8 And e\EventState < 70.0 * 10.9
 					me\CameraShake = 0.5
 				ElseIf e\EventState > 70.0 * 12.1 And e\EventState < 70.0 * 12.3
 					me\CameraShake = 1.0
@@ -10105,7 +10105,7 @@ Function UpdateEvent_Brownout%(e.Events)
 					If e\Sound = 0 Then e\Sound = LoadSound_Strict("SFX\Room\GeneratorOn.ogg")
 					e\EventState = Min(1.0, e\EventState + fps\Factor[0] / 420.0)
 				Else
-					e\EventState = Min(0.0, e\EventState - fps\Factor[0] / 420.0)
+					e\EventState = Max(0.0, e\EventState - fps\Factor[0] / 420.0)
 				EndIf
 			Else
 				e\EventState2 = Max(0.0, e\EventState2 - fps\Factor[0] / 350.0)
