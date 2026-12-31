@@ -3141,7 +3141,7 @@ Function UpdateEvent_Room2_Storage%(e.Events)
 						For it2.Items = Each Items
 							If it2 <> it And it2\Dist < 225.0 And it2\ItemTemplate = it\ItemTemplate
 								TFormPoint(EntityX(it2\Collider), EntityY(it2\Collider), EntityZ(it2\Collider), 0, e\room\OBJ)
-								If IsEqual(TFormedZ(), z, 0.01) Then RemoveItem(it2)
+								If TFormedZ() = z Then RemoveItem(it2)
 							EndIf
 						Next
 					EndIf
