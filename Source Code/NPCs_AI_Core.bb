@@ -2010,7 +2010,7 @@ Function UpdateNPCType096%(n.NPCs)
 					n\SoundCHN2 = StreamSound_Strict("SFX\Music\096Chase.ogg", 0.0, ModeLoop)
 					n\SoundCHN2_IsStream = True
 				Else
-					SetStreamVolume_Strict(n\SoundCHN2, Clamp(8.0 - Sqr(Dist), 0.6, 1.0) * opt\VoiceVolume * opt\MasterVolume)
+					SetStreamVolume_Strict(n\SoundCHN2, Clamp(8.0 - Sqr(Dist), 0.6, 1.0) * opt\MusicVolume * opt\MasterVolume)
 				EndIf
 			EndIf
 			
