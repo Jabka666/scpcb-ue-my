@@ -218,7 +218,7 @@ Function CreateNPC.NPCs(NPCType%, x#, y#, z#)
 		Case NPCType106
 			;[Block]
 			n\NVGName = "SCP-106"
-			n\Speed = 0.014
+			n\Speed = 0.013
 			n\GravityMult = 0.0
 			n\MaxGravity = 0.0
 			
